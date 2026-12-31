@@ -1,5 +1,11 @@
 # Changelog / Änderungsprotokoll
 
+## [Unreleased]
+
+### Fixed / Behoben
+
+- 🐛 **Ventilation ended by itself with a small gap** – If the gap was so small that the closed sensor kept reporting closed, the end of the vibration or a repeated sensor report set the door to closed. "Ventilation active" went off and the automation could send pulses again at the next check. The closed sensor now only counts again once it has reported open or the door is driven down. / **Belüftung endete bei kleinem Spalt von selbst** – War der Spalt so klein, dass der Zu-Sensor weiter „geschlossen" meldete, setzte das Ende der Vibration oder eine erneute Sensormeldung das Tor auf geschlossen. „Belüftung aktiv" ging aus, und die Automatik konnte bei der nächsten Prüfung erneut Impulse senden. Der Zu-Sensor zählt jetzt erst wieder, wenn er „offen" gemeldet hat oder das Tor zugefahren wird.
+
 ## [1.0.9] - 2026-12-31
 
 ### Changed / Geändert
