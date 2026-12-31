@@ -1,4 +1,10 @@
 """Constants for the Smart Garage integration v1.0."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
 DOMAIN = "smart_garage"
 
 # Config keys
@@ -33,7 +39,9 @@ CONF_OUTDOOR_HUMIDITY_SENSOR = "outdoor_humidity_sensor"
 CONF_RAIN_SENSOR = "rain_sensor"
 CONF_HUMIDITY_THRESHOLD = "humidity_threshold"
 CONF_AH_DIFF_THRESHOLD = "ah_diff_threshold"
-CONF_VENTILATION_OPEN_S = "ventilation_open_s"
+CONF_VENTILATION_OPEN_MS = "ventilation_open_ms"
+# Up to v1.0.8 the opening duration was stored in seconds. Only read as a fallback.
+CONF_VENTILATION_OPEN_S_LEGACY = "ventilation_open_s"
 CONF_VENTILATION_CHECK_INTERVAL = "ventilation_check_interval"
 CONF_PRESENCE_ENTITY = "presence_entity"
 CONF_RAIN_CLOSE_DELAY_MIN = "rain_close_delay_min"
@@ -48,7 +56,7 @@ DEFAULT_SAFETY_VIBRATION_S = 7
 DEFAULT_SAFETY_CLOSE_DELAY_S = 10
 DEFAULT_HUMIDITY_THRESHOLD = 55
 DEFAULT_AH_DIFF_THRESHOLD = 5.0
-DEFAULT_VENTILATION_OPEN_S = 2.0
+DEFAULT_VENTILATION_OPEN_MS = 1000
 DEFAULT_VENTILATION_CHECK_INTERVAL = 15
 DEFAULT_RAIN_CLOSE_DELAY_MIN = 4
 NOTIFY_TYPE_NONE = "none"
@@ -76,3 +84,12 @@ VENT_NOT_RECOMMEND = "not_recommend"
 
 EVENT_NOTIFICATION = f"{DOMAIN}_notification"
 PLATFORMS = ["cover", "sensor", "switch", "binary_sensor"]
+
+
+def ventilation_open_ms(config: Mapping[str, Any]) -> int:
+    """Return the ventilation opening duration in ms, converting a legacy value in seconds."""
+    if CONF_VENTILATION_OPEN_MS in config:
+        return int(config[CONF_VENTILATION_OPEN_MS])
+    if CONF_VENTILATION_OPEN_S_LEGACY in config:
+        return round(float(config[CONF_VENTILATION_OPEN_S_LEGACY]) * 1000)
+    return DEFAULT_VENTILATION_OPEN_MS

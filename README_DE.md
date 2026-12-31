@@ -215,7 +215,7 @@ Aktiviert oder deaktiviert die Lüftungssteuerung. Wenn aktiviert, erscheint ein
 | **Regensensor** | Binary Sensor (ON = es regnet). Wird kein Sensor ausgewählt, ist die Regen-Automatik deaktiviert. |
 | **Feuchte-Schwelle** | Mindest-Luftfeuchtigkeit (relativ, %) im Innenraum, ab der gelüftet werden darf. Typisch für Garagen: 50–55%. Niedrigerer Wert = häufiger lüften. |
 | **AH-Differenz** | Absolute Feuchte (AH) = tatsächliche Wassermenge in der Luft (g/m³), unabhängig von der Temperatur. Dieser Schwellwert gibt an, um wie viel g/m³ die Innenluft feuchter sein muss als die Außenluft, damit gelüftet wird. Höherer Wert = seltener, aber effektiver. Empfohlen: 3–5 g/m³. Siehe [Wie die Lüftungssteuerung funktioniert](#-wie-die-lüftungssteuerung-funktioniert). |
-| **Öffnungsdauer** | Wie lange der Motor beim Öffnen in die Lüftungsstellung läuft. 1,5 s ≈ 7–10 cm Spalt. |
+| **Öffnungsdauer** | Wie lange der Motor beim Öffnen in die Lüftungsstellung läuft, Eingabe in Millisekunden (500–10000 ms). Standard: 1000 ms. In kleinen Schritten anpassen, z.B. 50 ms, um den Spalt fein einzustellen. 1500 ms ≈ 7–10 cm Spalt. Bei zu kleinen Werten ignorieren manche Antriebe den Stoppimpuls. |
 | **Prüfintervall** | Wie oft die Feuchte-Werte geprüft und die Lüftungsempfehlung neu berechnet wird. |
 | **Anwesenheit** | Gruppe, Person oder Sensor. Die automatische Lüftung öffnet nur, wenn jemand zuhause ist. Wird keine Entity ausgewählt, wird die Anwesenheit nicht geprüft. |
 | **Regen-Schließverzögerung** | Minuten Wartezeit, bevor das Tor bei Regen automatisch geschlossen wird. Verhindert, dass ein gerade erst geöffnetes Tor sofort wieder zugeht. 0 = sofort schließen. Empfohlen: 2–5 Min. |
@@ -501,7 +501,7 @@ Fällt eine Bedingung weg, während das Tor in Lüftungsstellung ist (z.B. alle 
 |:------------|:-------|:-------|:----------|
 | Feuchte-Schwelle | 50–55% | 55–60% | 45–50% |
 | AH-Differenz | 3–5 g/m³ | 3–5 g/m³ | 3–5 g/m³ |
-| Öffnungsdauer | 1,5–2,5 s | 1,5–2,0 s | 2,0–3,0 s |
+| Öffnungsdauer | 1500–2500 ms | 1500–2000 ms | 2000–3000 ms |
 | Prüfintervall | 15 Min. | 15 Min. | 10 Min. |
 
 ---

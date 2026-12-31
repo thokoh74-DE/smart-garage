@@ -42,7 +42,8 @@ from .const import (
     CONF_SAFETY_VIBRATION_S,
     CONF_TRAVEL_TIME_S,
     CONF_VENTILATION_CHECK_INTERVAL,
-    CONF_VENTILATION_OPEN_S,
+    CONF_VENTILATION_OPEN_MS,
+    CONF_VENTILATION_OPEN_S_LEGACY,
     CONF_VIBRATION_SENSOR,
     CONF_WAIT_FOR_PULSE,
     DEFAULT_ACTOR_UNREACHABLE_GRACE_S,
@@ -60,12 +61,13 @@ from .const import (
     DEFAULT_SAFETY_VIBRATION_S,
     DEFAULT_TRAVEL_TIME_S,
     DEFAULT_VENTILATION_CHECK_INTERVAL,
-    DEFAULT_VENTILATION_OPEN_S,
+    DEFAULT_VENTILATION_OPEN_MS,
     DEFAULT_WAIT_FOR_PULSE,
     DOMAIN,
     NOTIFY_TYPE_HA_PLUS,
     NOTIFY_TYPE_NONE,
     NOTIFY_TYPE_NOTIFY,
+    ventilation_open_ms,
 )
 
 _SUG = {
@@ -229,8 +231,8 @@ class SmartGarageConfigFlow(ConfigFlow, domain=DOMAIN):
                         30, 90, 1, "%", "slider"
                     ),
                     vol.Optional(CONF_AH_DIFF_THRESHOLD, default=DEFAULT_AH_DIFF_THRESHOLD): _n(0.5, 15, 0.5, "g/m³"),
-                    vol.Optional(CONF_VENTILATION_OPEN_S, default=DEFAULT_VENTILATION_OPEN_S): _n(
-                        0.5, 10, 0.5, "s", "slider"
+                    vol.Optional(CONF_VENTILATION_OPEN_MS, default=DEFAULT_VENTILATION_OPEN_MS): _n(
+                        500, 10000, 10, "ms"
                     ),
                     vol.Optional(CONF_VENTILATION_CHECK_INTERVAL, default=DEFAULT_VENTILATION_CHECK_INTERVAL): _n(
                         5, 60, 5, "min", "slider"
@@ -458,7 +460,8 @@ class SmartGarageOptionsFlow(OptionsFlow):
                 CONF_RAIN_SENSOR,
                 CONF_HUMIDITY_THRESHOLD,
                 CONF_AH_DIFF_THRESHOLD,
-                CONF_VENTILATION_OPEN_S,
+                CONF_VENTILATION_OPEN_MS,
+                CONF_VENTILATION_OPEN_S_LEGACY,
                 CONF_VENTILATION_CHECK_INTERVAL,
                 CONF_PRESENCE_ENTITY,
                 CONF_RAIN_CLOSE_DELAY_MIN,
@@ -480,6 +483,8 @@ class SmartGarageOptionsFlow(OptionsFlow):
         """Ventilation sensor config."""
         if ui:
             self._data.update(ui)
+            if CONF_VENTILATION_OPEN_MS in ui:
+                self._data.pop(CONF_VENTILATION_OPEN_S_LEGACY, None)
             return self._save()
         return self.async_show_form(
             step_id="opt_vent_sensors",
@@ -508,9 +513,9 @@ class SmartGarageOptionsFlow(OptionsFlow):
                     vol.Optional(
                         CONF_AH_DIFF_THRESHOLD, default=self._d(CONF_AH_DIFF_THRESHOLD, DEFAULT_AH_DIFF_THRESHOLD)
                     ): _n(0.5, 15, 0.5, "g/m³"),
-                    vol.Optional(
-                        CONF_VENTILATION_OPEN_S, default=self._d(CONF_VENTILATION_OPEN_S, DEFAULT_VENTILATION_OPEN_S)
-                    ): _n(0.5, 10, 0.5, "s", "slider"),
+                    vol.Optional(CONF_VENTILATION_OPEN_MS, default=ventilation_open_ms(self._data)): _n(
+                        500, 10000, 10, "ms"
+                    ),
                     vol.Optional(
                         CONF_VENTILATION_CHECK_INTERVAL,
                         default=self._d(CONF_VENTILATION_CHECK_INTERVAL, DEFAULT_VENTILATION_CHECK_INTERVAL),
