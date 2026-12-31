@@ -1,6 +1,6 @@
 # Changelog / Änderungsprotokoll
 
-## [Unreleased]
+## [1.0.9] - 2026-12-31
 
 ### Changed / Geändert
 
