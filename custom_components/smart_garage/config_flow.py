@@ -34,6 +34,7 @@ from .const import (
     CONF_PRESENCE_ENTITY,
     CONF_PULSE_DELAY_S,
     CONF_PULSE_DURATION_MS,
+    CONF_PULSE_TIMEOUT_S,
     CONF_RAIN_CLOSE_DELAY_MIN,
     CONF_RAIN_SENSOR,
     CONF_SAFETY_CLOSE_DELAY_S,
@@ -43,6 +44,7 @@ from .const import (
     CONF_VENTILATION_CHECK_INTERVAL,
     CONF_VENTILATION_OPEN_S,
     CONF_VIBRATION_SENSOR,
+    CONF_WAIT_FOR_PULSE,
     DEFAULT_ACTOR_UNREACHABLE_GRACE_S,
     DEFAULT_AH_DIFF_THRESHOLD,
     DEFAULT_HUMIDITY_THRESHOLD,
@@ -52,12 +54,14 @@ from .const import (
     DEFAULT_NOTIFY_TYPE,
     DEFAULT_PULSE_DELAY_S,
     DEFAULT_PULSE_DURATION_MS,
+    DEFAULT_PULSE_TIMEOUT_S,
     DEFAULT_RAIN_CLOSE_DELAY_MIN,
     DEFAULT_SAFETY_CLOSE_DELAY_S,
     DEFAULT_SAFETY_VIBRATION_S,
     DEFAULT_TRAVEL_TIME_S,
     DEFAULT_VENTILATION_CHECK_INTERVAL,
     DEFAULT_VENTILATION_OPEN_S,
+    DEFAULT_WAIT_FOR_PULSE,
     DOMAIN,
     NOTIFY_TYPE_HA_PLUS,
     NOTIFY_TYPE_NONE,
@@ -133,6 +137,8 @@ class SmartGarageConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Required(CONF_CONTROL_SWITCH, description=_s(CONF_CONTROL_SWITCH)): _e(["switch", "button"]),
                     vol.Optional(CONF_PULSE_DURATION_MS, default=DEFAULT_PULSE_DURATION_MS): _n(100, 5000, 50, "ms"),
                     vol.Optional(CONF_PULSE_DELAY_S, default=DEFAULT_PULSE_DELAY_S): _n(0.5, 10, 0.5, "s", "slider"),
+                    vol.Optional(CONF_WAIT_FOR_PULSE, default=DEFAULT_WAIT_FOR_PULSE): selector.BooleanSelector(),
+                    vol.Optional(CONF_PULSE_TIMEOUT_S, default=DEFAULT_PULSE_TIMEOUT_S): _n(1, 60, 1, "s", "slider"),
                 }
             ),
         )
@@ -286,6 +292,12 @@ class SmartGarageOptionsFlow(OptionsFlow):
                     vol.Optional(CONF_PULSE_DELAY_S, default=self._d(CONF_PULSE_DELAY_S, DEFAULT_PULSE_DELAY_S)): _n(
                         0.5, 10, 0.5, "s", "slider"
                     ),
+                    vol.Optional(
+                        CONF_WAIT_FOR_PULSE, default=self._d(CONF_WAIT_FOR_PULSE, DEFAULT_WAIT_FOR_PULSE)
+                    ): selector.BooleanSelector(),
+                    vol.Optional(
+                        CONF_PULSE_TIMEOUT_S, default=self._d(CONF_PULSE_TIMEOUT_S, DEFAULT_PULSE_TIMEOUT_S)
+                    ): _n(1, 60, 1, "s", "slider"),
                     vol.Optional(
                         CONF_ACTOR_UNREACHABLE_GRACE_S,
                         default=self._d(CONF_ACTOR_UNREACHABLE_GRACE_S, DEFAULT_ACTOR_UNREACHABLE_GRACE_S),

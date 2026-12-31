@@ -7,7 +7,13 @@
           "name": "Name / Prefix",
           "control_switch": "Control Switch",
           "pulse_duration_ms": "Pulse Duration",
-          "pulse_delay_s": "Pulse Delay"
+          "pulse_delay_s": "Pulse Delay",
+          "wait_for_pulse": "Wait for pulse execution",
+          "pulse_timeout_s": "Maximum wait time"
+        },
+        "data_description": {
+          "wait_for_pulse": "Waits until the actor has executed each switching command and only then starts the pulse delay. Failed pulses are not counted. Turn on if pulses arrive too close together (e.g. with Wi-Fi actors such as Shelly). Off = previous behavior.",
+          "pulse_timeout_s": "How long to wait at most for a switching command to be executed. After that the command counts as failed. A stop command can be delayed accordingly. Only applies if 'Wait for pulse execution' is on."
         }
       },
       "sensors": {
@@ -83,9 +89,13 @@
           "control_switch": "Steuerungs-Schalter",
           "pulse_duration_ms": "Impulsdauer",
           "pulse_delay_s": "Impulspause",
+          "wait_for_pulse": "Wait for pulse execution",
+          "pulse_timeout_s": "Maximum wait time",
           "actor_unreachable_grace_s": "Actor unreachable grace period"
         },
         "data_description": {
+          "wait_for_pulse": "Waits until the actor has executed each switching command and only then starts the pulse delay. Failed pulses are not counted. Turn on if pulses arrive too close together (e.g. with Wi-Fi actors such as Shelly). Off = previous behavior.",
+          "pulse_timeout_s": "How long to wait at most for a switching command to be executed. After that the command counts as failed. A stop command can be delayed accordingly. Only applies if 'Wait for pulse execution' is on.",
           "actor_unreachable_grace_s": "How long the actor must be continuously unavailable before it's considered truly 'unreachable' (critical notification). Prevents false alarms from brief RF command-confirmation retries. 0 = immediate (old behavior)."
         }
       },

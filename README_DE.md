@@ -159,6 +159,8 @@ Entwickelt für **Homematic IP** Hardware, aber kompatibel mit **jedem impulsges
 | **Steuerungsschalter** | Die Switch- oder Button-Entity, die den Garagentorantrieb schaltet (z.B. `switch.hm_schaltaktor_garagentor`). |
 | **Impulsdauer** | Wie lange das Relais pro Impuls AN bleibt (in ms). Standard: 300 ms. |
 | **Impulspause** | Mindest-Wartezeit zwischen zwei aufeinanderfolgenden Impulsen (in Sekunden). Erhöhen, wenn der Aktor Impulse verschluckt. Standard: 1,0 s, empfohlen für Homematic IP: 1,5–2,0 s. |
+| **Impulsausführung abwarten** | Wartet, bis der Aktor jeden Schaltbefehl ausgeführt hat, bevor die Impulspause beginnt, und zählt fehlgeschlagene Impulse nicht mit. Einschalten, wenn Impulse zu schnell aufeinander folgen, z.B. bei WLAN-Aktoren wie Shelly. Standard: aus (bisheriges Verhalten). Bei langsamen Aktoren können Impulse und Lüftungsspalt etwas länger werden. |
+| **Maximale Wartezeit** | Wie lange höchstens auf einen Schaltbefehl gewartet wird (1–60 s, Standard: 5 s). Danach gilt er als fehlgeschlagen. Ein Stopp-Befehl kann sich dadurch entsprechend verzögern. Wirkt nur, wenn „Impulsausführung abwarten" eingeschaltet ist. |
 </details>
 
 <details>

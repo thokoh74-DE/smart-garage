@@ -7,7 +7,13 @@
           "name": "Name / Präfix",
           "control_switch": "Steuerungs-Schalter",
           "pulse_duration_ms": "Impulsdauer",
-          "pulse_delay_s": "Impulspause"
+          "pulse_delay_s": "Impulspause",
+          "wait_for_pulse": "Impulsausführung abwarten",
+          "pulse_timeout_s": "Maximale Wartezeit"
+        },
+        "data_description": {
+          "wait_for_pulse": "Wartet, bis der Aktor jeden Schaltbefehl ausgeführt hat, und startet erst dann die Impulspause. Fehlgeschlagene Impulse werden nicht mitgezählt. Einschalten, wenn Impulse zu schnell aufeinander folgen (z.B. bei WLAN-Aktoren wie Shelly). Aus = bisheriges Verhalten.",
+          "pulse_timeout_s": "Wie lange höchstens auf die Ausführung eines Schaltbefehls gewartet wird. Danach gilt der Befehl als fehlgeschlagen. Ein Stopp-Befehl kann sich dadurch entsprechend verzögern. Wirkt nur, wenn „Impulsausführung abwarten“ eingeschaltet ist."
         },
         "data_description": {
           "name": "Gerätename und Präfix aller Entities."
@@ -86,9 +92,13 @@
           "control_switch": "Steuerungs-Schalter",
           "pulse_duration_ms": "Impulsdauer",
           "pulse_delay_s": "Impulspause",
+          "wait_for_pulse": "Impulsausführung abwarten",
+          "pulse_timeout_s": "Maximale Wartezeit",
           "actor_unreachable_grace_s": "Aktor-Nichterreichbarkeit Toleranz"
         },
         "data_description": {
+          "wait_for_pulse": "Wartet, bis der Aktor jeden Schaltbefehl ausgeführt hat, und startet erst dann die Impulspause. Fehlgeschlagene Impulse werden nicht mitgezählt. Einschalten, wenn Impulse zu schnell aufeinander folgen (z.B. bei WLAN-Aktoren wie Shelly). Aus = bisheriges Verhalten.",
+          "pulse_timeout_s": "Wie lange höchstens auf die Ausführung eines Schaltbefehls gewartet wird. Danach gilt der Befehl als fehlgeschlagen. Ein Stopp-Befehl kann sich dadurch entsprechend verzögern. Wirkt nur, wenn „Impulsausführung abwarten“ eingeschaltet ist.",
           "actor_unreachable_grace_s": "Wie lange der Aktor ununterbrochen nicht verfügbar sein muss, bevor er als wirklich 'nicht erreichbar' gilt (kritische Meldung). Verhindert Fehlalarme durch kurze Funk-Bestätigungs-Retries. 0 = sofort (altes Verhalten)."
         }
       },
