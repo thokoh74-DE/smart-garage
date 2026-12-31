@@ -4,7 +4,7 @@
 
 ### Changed / Geändert
 
-- 🎚️ **Ventilation opening in milliseconds** – The opening duration is now a number field (500–10000 ms) instead of a slider with 0.5s steps, so the ventilation gap can be set much more precisely (#11). Saved values are converted automatically, e.g. 1.5s becomes 1500 ms. The default for new setups is now 1000 ms (previously 2s). / **Öffnungsdauer der Lüftung in Millisekunden** – Die Öffnungsdauer ist jetzt ein Zahlenfeld (500–10000 ms) statt eines Sliders mit 0,5s-Schritten, der Lüftungsspalt lässt sich dadurch deutlich genauer einstellen (#11). Gespeicherte Werte werden automatisch umgerechnet, z.B. 1,5s zu 1500 ms. Der Standard für neue Einrichtungen ist jetzt 1000 ms (bisher 2s).
+- 🎚️ **Finer ventilation opening** – The opening duration is now a number field with 0.1s steps (0.5–10s) instead of a slider with 0.5s steps, so the ventilation gap can be set more precisely (#11). The default for new setups is now 1s (previously 2s), saved values stay unchanged. / **Feinere Öffnungsdauer der Lüftung** – Die Öffnungsdauer ist jetzt ein Zahlenfeld mit 0,1s-Schritten (0,5–10s) statt eines Sliders mit 0,5s-Schritten, der Lüftungsspalt lässt sich dadurch genauer einstellen (#11). Der Standard für neue Einrichtungen ist jetzt 1s (bisher 2s), gespeicherte Werte bleiben unverändert.
 
 ## [1.0.8] - 2026-12-31
 

@@ -59,6 +59,7 @@ from .const import (
     CONF_SAFETY_VIBRATION_S,
     CONF_TRAVEL_TIME_S,
     CONF_VENTILATION_CHECK_INTERVAL,
+    CONF_VENTILATION_OPEN_S,
     CONF_VIBRATION_SENSOR,
     CONF_WAIT_FOR_PULSE,
     DEFAULT_ACTOR_UNREACHABLE_GRACE_S,
@@ -76,6 +77,7 @@ from .const import (
     DEFAULT_SAFETY_VIBRATION_S,
     DEFAULT_TRAVEL_TIME_S,
     DEFAULT_VENTILATION_CHECK_INTERVAL,
+    DEFAULT_VENTILATION_OPEN_S,
     DEFAULT_WAIT_FOR_PULSE,
     DOMAIN,
     DOOR_CLOSED,
@@ -91,7 +93,6 @@ from .const import (
     VENT_NEUTRAL,
     VENT_NOT_RECOMMEND,
     VENT_RECOMMEND,
-    ventilation_open_ms,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -162,7 +163,7 @@ class SmartGarageController:
         self.wait_for_pulse = bool(config.get(CONF_WAIT_FOR_PULSE, DEFAULT_WAIT_FOR_PULSE))
         self.pulse_timeout = float(config.get(CONF_PULSE_TIMEOUT_S, DEFAULT_PULSE_TIMEOUT_S))
         self.travel_time = int(config.get(CONF_TRAVEL_TIME_S, DEFAULT_TRAVEL_TIME_S))
-        self.vent_open_ms = ventilation_open_ms(config)
+        self.vent_open_s = float(config.get(CONF_VENTILATION_OPEN_S, DEFAULT_VENTILATION_OPEN_S))
 
         self.closed_sensor: str | None = config.get(CONF_CLOSED_SENSOR)
         self.open_sensor: str | None = config.get(CONF_OPEN_SENSOR)
@@ -766,13 +767,13 @@ class SmartGarageController:
         if self.door_state != DOOR_CLOSED:
             return
         self.last_command = "ventilate"
-        _LOGGER.info("Smart Garage: Ventilation open (%d ms)", self.vent_open_ms)
+        _LOGGER.info("Smart Garage: Ventilation open (%.1fs)", self.vent_open_s)
         await self._do_pulse()
         if self.door_state == DOOR_CLOSED:
             # The opening pulse never reached the actor. Sending the second
             # one now would start the door instead of stopping it.
             return
-        await asyncio.sleep(self.vent_open_ms / 1000)
+        await asyncio.sleep(self.vent_open_s)
         # The ventilation gap IS the intended delay between these two
         # pulses. Override _last_pulse_time so the gap enforcement in
         # _do_pulse doesn't add extra waiting on top of it.
