@@ -39,6 +39,7 @@ async def async_get_config_entry_diagnostics(
             "is_ventilating": ctrl.is_ventilating,
             "is_pulsing": ctrl.is_pulsing,
             "wait_for_pulse": ctrl.wait_for_pulse,
+            "pulse_timeout_s": ctrl.pulse_timeout,
             "last_command": ctrl.last_command,
             "last_drive": ctrl.last_drive,
         },

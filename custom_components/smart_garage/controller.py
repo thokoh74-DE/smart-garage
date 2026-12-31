@@ -51,6 +51,7 @@ from .const import (
     CONF_PRESENCE_ENTITY,
     CONF_PULSE_DELAY_S,
     CONF_PULSE_DURATION_MS,
+    CONF_PULSE_TIMEOUT_S,
     CONF_RAIN_CLOSE_DELAY_MIN,
     CONF_RAIN_SENSOR,
     CONF_SAFETY_CLOSE_DELAY_S,
@@ -70,6 +71,7 @@ from .const import (
     DEFAULT_NOTIFY_TYPE,
     DEFAULT_PULSE_DELAY_S,
     DEFAULT_PULSE_DURATION_MS,
+    DEFAULT_PULSE_TIMEOUT_S,
     DEFAULT_RAIN_CLOSE_DELAY_MIN,
     DEFAULT_SAFETY_CLOSE_DELAY_S,
     DEFAULT_SAFETY_VIBRATION_S,
@@ -88,7 +90,6 @@ from .const import (
     EVENT_NOTIFICATION,
     NOTIFY_TYPE_HA_PLUS,
     NOTIFY_TYPE_NOTIFY,
-    PULSE_CONFIRM_TIMEOUT_S,
     VENT_NEUTRAL,
     VENT_NOT_RECOMMEND,
     VENT_RECOMMEND,
@@ -160,6 +161,7 @@ class SmartGarageController:
         self.pulse_ms = int(config.get(CONF_PULSE_DURATION_MS, DEFAULT_PULSE_DURATION_MS))
         self.pulse_delay = float(config.get(CONF_PULSE_DELAY_S, DEFAULT_PULSE_DELAY_S))
         self.wait_for_pulse = bool(config.get(CONF_WAIT_FOR_PULSE, DEFAULT_WAIT_FOR_PULSE))
+        self.pulse_timeout = float(config.get(CONF_PULSE_TIMEOUT_S, DEFAULT_PULSE_TIMEOUT_S))
         self.travel_time = int(config.get(CONF_TRAVEL_TIME_S, DEFAULT_TRAVEL_TIME_S))
         self.vent_open_s = float(config.get(CONF_VENTILATION_OPEN_S, DEFAULT_VENTILATION_OPEN_S))
 
@@ -478,7 +480,7 @@ class SmartGarageController:
         if not self.wait_for_pulse:
             await self.hass.services.async_call(domain, service, data)
             return
-        async with asyncio.timeout(PULSE_CONFIRM_TIMEOUT_S):
+        async with asyncio.timeout(self.pulse_timeout):
             await self.hass.services.async_call(domain, service, data, blocking=True)
 
     async def _pulse_once(self) -> tuple[bool, bool]:
