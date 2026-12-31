@@ -1,10 +1,14 @@
 # Changelog / Änderungsprotokoll
 
-## [Unreleased]
+## [1.0.8] - 2026-12-31
 
 ### Added / Hinzugefügt
 
 - ⏱️ **New setting "Wait for pulse execution"** (basic settings, default off) – Smart Garage previously only queued the relay commands, so the pulse delay applied to sending them, not to their execution. If the actor responded late, two pulses could arrive almost back to back, the door missed one, and the displayed state no longer matched (#8). With the setting on, each command is awaited (up to the new "Maximum wait time", 1–60s, default 5s) before the pulse delay starts, failed pulses are not counted, and a multi-pulse sequence is aborted on failure. / **Neue Einstellung „Impulsausführung abwarten"** (Grundeinstellungen, Standard aus) – Bisher hat Smart Garage die Relais-Befehle nur abgeschickt, die Impulspause galt also für das Senden und nicht für die Ausführung. Reagierte der Aktor verspätet, konnten zwei Impulse fast direkt aufeinander folgen, das Tor übersah einen davon und der angezeigte Zustand stimmte nicht mehr (#8). Mit aktivierter Einstellung wird jeder Befehl abgewartet (höchstens so lange wie die neue „Maximale Wartezeit", 1–60s, Standard 5s), bevor die Impulspause beginnt, fehlgeschlagene Impulse werden nicht mitgezählt und eine Mehrfach-Impuls-Sequenz wird bei einem Fehler abgebrochen.
+
+### Fixed / Behoben
+
+- 🛡️ **Safer handling of failed pulses** – If a pulse fails, Smart Garage now tries to switch the relay off again. If the first ventilation pulse fails, the second one is no longer sent, since it would start the door instead of stopping it. If a stop pulse fails, the safety travel timer stays armed. / **Sicherer Umgang mit fehlgeschlagenen Impulsen** – Schlägt ein Impuls fehl, versucht Smart Garage jetzt, das Relais wieder auszuschalten. Schlägt der erste Lüftungsimpuls fehl, wird der zweite nicht mehr gesendet, da er das Tor starten statt stoppen würde. Schlägt ein Stopp-Impuls fehl, bleibt der Sicherheits-Timer aktiv.
 
 ## [1.0.7] - 2026-09-27
 
