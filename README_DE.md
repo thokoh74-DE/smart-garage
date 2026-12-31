@@ -241,7 +241,7 @@ Einer von drei Kanälen:
 |:------|:----------|
 | **Keine** | Fallback auf eine persistente Home-Assistant-Benachrichtigung. |
 | **Standard notify-Service** | Freitext `domain.service` (z.B. `notify.mobile_app_thomas`), erhält `title`/`message`. |
-| **Notify HA Plus** | Ruft `notify_ha_plus.send_notification` direkt auf, mit eigenen Einstellungen: Zielgruppe(n), Stumm, Priorität, Tag. `critical` wird automatisch je nach Meldung gesetzt (z.B. immer `true` bei versehentlichem Öffnen). |
+| **[Notify HA Plus](https://github.com/thokoh74-DE/notify_ha_plus)** | Ruft `notify_ha_plus.send_notification` direkt auf, mit eigenen Einstellungen: Zielgruppe(n), Stumm, Priorität, Tag. `critical` wird automatisch je nach Meldung gesetzt (z.B. immer `true` bei versehentlichem Öffnen). |
 
 Alle Benachrichtigungen (beide Kanäle) werden zweisprachig versendet — Deutsch und Englisch gemeinsam in einem Titel/Text, z.B. *"Regen - Tor schließt / Rain - closing door"*.
 
