@@ -1,5 +1,11 @@
 # Changelog / Änderungsprotokoll
 
+## [Unreleased]
+
+### Added / Hinzugefügt
+
+- ⏱️ **New setting "Wait for pulse execution"** (basic settings, default off) – Smart Garage previously only queued the relay commands, so the pulse delay applied to sending them, not to their execution. If the actor responded late, two pulses could arrive almost back to back, the door missed one, and the displayed state no longer matched (#8). With the setting on, each command is awaited (up to 10s) before the pulse delay starts, failed pulses are not counted, and a multi-pulse sequence is aborted on failure. / **Neue Einstellung „Impulsausführung abwarten"** (Grundeinstellungen, Standard aus) – Bisher hat Smart Garage die Relais-Befehle nur abgeschickt, die Impulspause galt also für das Senden und nicht für die Ausführung. Reagierte der Aktor verspätet, konnten zwei Impulse fast direkt aufeinander folgen, das Tor übersah einen davon und der angezeigte Zustand stimmte nicht mehr (#8). Mit aktivierter Einstellung wird jeder Befehl abgewartet (höchstens 10s), bevor die Impulspause beginnt, fehlgeschlagene Impulse werden nicht mitgezählt und eine Mehrfach-Impuls-Sequenz wird bei einem Fehler abgebrochen.
+
 ## [1.0.7] - 2026-09-27
 
 ### Fixed / Behoben

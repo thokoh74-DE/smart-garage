@@ -7,7 +7,11 @@
           "name": "Name / Prefix",
           "control_switch": "Control Switch",
           "pulse_duration_ms": "Pulse Duration",
-          "pulse_delay_s": "Pulse Delay"
+          "pulse_delay_s": "Pulse Delay",
+          "wait_for_pulse": "Wait for pulse execution"
+        },
+        "data_description": {
+          "wait_for_pulse": "Waits until the actor has executed each switching command and only then starts the pulse delay. Failed pulses are not counted. Turn on if pulses arrive too close together (e.g. with Wi-Fi actors such as Shelly). Off = previous behavior."
         }
       },
       "sensors": {
@@ -83,9 +87,11 @@
           "control_switch": "Steuerungs-Schalter",
           "pulse_duration_ms": "Impulsdauer",
           "pulse_delay_s": "Impulspause",
+          "wait_for_pulse": "Impulsausführung abwarten",
           "actor_unreachable_grace_s": "Aktor-Nichterreichbarkeit Toleranz"
         },
         "data_description": {
+          "wait_for_pulse": "Wartet, bis der Aktor jeden Schaltbefehl ausgeführt hat, und startet erst dann die Impulspause. Fehlgeschlagene Impulse werden nicht mitgezählt. Einschalten, wenn Impulse zu schnell aufeinander folgen (z.B. bei WLAN-Aktoren wie Shelly). Aus = bisheriges Verhalten.",
           "actor_unreachable_grace_s": "Wie lange der Aktor ununterbrochen nicht verfügbar sein muss, bevor er als wirklich 'nicht erreichbar' gilt (kritische Meldung). Verhindert Fehlalarme durch kurze Funk-Bestätigungs-Retries. 0 = sofort (altes Verhalten)."
         }
       },

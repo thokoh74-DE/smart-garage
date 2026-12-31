@@ -38,6 +38,7 @@ async def async_get_config_entry_diagnostics(
             "live_position": ctrl.get_live_position(),
             "is_ventilating": ctrl.is_ventilating,
             "is_pulsing": ctrl.is_pulsing,
+            "wait_for_pulse": ctrl.wait_for_pulse,
             "last_command": ctrl.last_command,
             "last_drive": ctrl.last_drive,
         },

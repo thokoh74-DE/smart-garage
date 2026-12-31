@@ -159,6 +159,7 @@ Designed for **Homematic IP** hardware but works with **any impulse-driven garag
 | **Control Switch** | The switch or button entity that triggers the garage door motor (e.g. `switch.hm_schaltaktor_garagentor`). |
 | **Pulse Duration** | How long the relay stays ON for each pulse (in ms). Default: 300 ms. |
 | **Pulse Delay** | Minimum wait time between any two consecutive pulses (in seconds). Increase if the actor misses pulses. Default: 1.0 s, recommended for Homematic IP: 1.5–2.0 s. |
+| **Wait for pulse execution** | Waits until the actor has executed each switching command before the pulse delay starts, and does not count failed pulses. Turn on if pulses arrive too close together, e.g. with Wi-Fi actors such as Shelly. Default: off (previous behavior). With slow actors, pulses and the ventilation gap can get slightly longer. |
 </details>
 
 <details>

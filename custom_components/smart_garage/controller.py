@@ -60,6 +60,7 @@ from .const import (
     CONF_VENTILATION_CHECK_INTERVAL,
     CONF_VENTILATION_OPEN_S,
     CONF_VIBRATION_SENSOR,
+    CONF_WAIT_FOR_PULSE,
     DEFAULT_ACTOR_UNREACHABLE_GRACE_S,
     DEFAULT_AH_DIFF_THRESHOLD,
     DEFAULT_HUMIDITY_THRESHOLD,
@@ -75,6 +76,7 @@ from .const import (
     DEFAULT_TRAVEL_TIME_S,
     DEFAULT_VENTILATION_CHECK_INTERVAL,
     DEFAULT_VENTILATION_OPEN_S,
+    DEFAULT_WAIT_FOR_PULSE,
     DOMAIN,
     DOOR_CLOSED,
     DOOR_CLOSING,
@@ -86,6 +88,7 @@ from .const import (
     EVENT_NOTIFICATION,
     NOTIFY_TYPE_HA_PLUS,
     NOTIFY_TYPE_NOTIFY,
+    PULSE_CONFIRM_TIMEOUT_S,
     VENT_NEUTRAL,
     VENT_NOT_RECOMMEND,
     VENT_RECOMMEND,
@@ -156,6 +159,7 @@ class SmartGarageController:
         self.control_switch: str = config[CONF_CONTROL_SWITCH]
         self.pulse_ms = int(config.get(CONF_PULSE_DURATION_MS, DEFAULT_PULSE_DURATION_MS))
         self.pulse_delay = float(config.get(CONF_PULSE_DELAY_S, DEFAULT_PULSE_DELAY_S))
+        self.wait_for_pulse = bool(config.get(CONF_WAIT_FOR_PULSE, DEFAULT_WAIT_FOR_PULSE))
         self.travel_time = int(config.get(CONF_TRAVEL_TIME_S, DEFAULT_TRAVEL_TIME_S))
         self.vent_open_s = float(config.get(CONF_VENTILATION_OPEN_S, DEFAULT_VENTILATION_OPEN_S))
 
@@ -462,23 +466,54 @@ class SmartGarageController:
 
     # -- Pulse control --------------------------------------------------
 
-    async def _pulse_once(self) -> bool:
-        """Send a single pulse to the control switch."""
+    async def _call_control(self, domain: str, service: str) -> None:
+        """Call a service on the control switch.
+
+        Without ``wait_for_pulse`` the call is only queued. With it, we wait
+        until the actor's integration has executed the command, so errors
+        surface here. The timeout keeps an unresponsive actor from holding
+        the command lock (and thereby blocking a stop command) forever.
+        """
+        data = {"entity_id": self.control_switch}
+        if not self.wait_for_pulse:
+            await self.hass.services.async_call(domain, service, data)
+            return
+        async with asyncio.timeout(PULSE_CONFIRM_TIMEOUT_S):
+            await self.hass.services.async_call(domain, service, data, blocking=True)
+
+    async def _pulse_once(self) -> tuple[bool, bool]:
+        """Send a single pulse to the control switch.
+
+        Returns ``(sent, completed)``. ``sent`` is True once the relay was
+        switched on, i.e. the door motor has seen the pulse. ``completed``
+        is False if the relay could not be switched off again afterwards.
+        """
         domain = self.control_switch.split(".")[0]
+        sent = False
         try:
             if domain == "button":
-                await self.hass.services.async_call("button", "press", {"entity_id": self.control_switch})
-            else:
-                await self.hass.services.async_call("switch", "turn_on", {"entity_id": self.control_switch})
-                await asyncio.sleep(self.pulse_ms / 1000)
-                await self.hass.services.async_call("switch", "turn_off", {"entity_id": self.control_switch})
+                await self._call_control("button", "press")
+                return True, True
+            await self._call_control("switch", "turn_on")
+            sent = True
+            await asyncio.sleep(self.pulse_ms / 1000)
+            await self._call_control("switch", "turn_off")
+            return True, True
+        except Exception:
+            _LOGGER.exception("Smart Garage: Pulse failed (relay switched on: %s)", sent)
+            if domain != "button":
+                # Never leave the relay energised, even if turn_on was
+                # reported as failed but reached the actor after all.
+                try:
+                    await self._call_control("switch", "turn_off")
+                    return sent, True
+                except Exception:
+                    _LOGGER.exception("Smart Garage: Could not switch the relay off")
+            return sent, False
+        finally:
             # Record AFTER the pulse is fully complete so _do_pulse
             # measures the gap from END of this pulse to START of next.
             self._last_pulse_time = dt_util.utcnow()
-            return True
-        except Exception:
-            _LOGGER.exception("Smart Garage: Pulse failed")
-            return False
 
     async def _do_pulse(self) -> bool:
         """Send one pulse and advance the state machine.
@@ -510,12 +545,12 @@ class SmartGarageController:
                     )
 
             self.is_pulsing = True
-            ok = await self._pulse_once()
-            if ok:
+            sent, completed = await self._pulse_once()
+            if sent:
                 self._advance_pulse()
                 self._notify_update()
             self.is_pulsing = False
-            return ok
+            return sent and completed
 
     async def _multi_pulse(self, count: int) -> None:
         """Send multiple pulses in sequence.
@@ -710,6 +745,10 @@ class SmartGarageController:
             return
         await self._do_pulse()
         self._notify_update()
+        if self.door_state == state:
+            # The pulse never reached the actor, so the door is still
+            # moving. Keep the travel timer armed.
+            return
         self._cancel_travel_timer()
 
     async def async_open_ventilation(self) -> None:
@@ -728,6 +767,10 @@ class SmartGarageController:
         self.last_command = "ventilate"
         _LOGGER.info("Smart Garage: Ventilation open (%.1fs)", self.vent_open_s)
         await self._do_pulse()
+        if self.door_state == DOOR_CLOSED:
+            # The opening pulse never reached the actor. Sending the second
+            # one now would start the door instead of stopping it.
+            return
         await asyncio.sleep(self.vent_open_s)
         # The ventilation gap IS the intended delay between these two
         # pulses. Override _last_pulse_time so the gap enforcement in
@@ -751,6 +794,9 @@ class SmartGarageController:
             return
         self.last_command = "ventilate_close"
         await self._do_pulse()
+        if self.door_state == state:
+            # The pulse never reached the actor, the door is still open.
+            return
         self.is_ventilating = False
         self._start_travel_timer(DOOR_CLOSED)
 
