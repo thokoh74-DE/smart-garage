@@ -215,7 +215,7 @@ Enable or disable the ventilation feature. When enabled, a fifth step appears fo
 | **Rain Sensor** | Binary sensor (ON = raining). If not set, rain auto-close is disabled. |
 | **Humidity Threshold** | Minimum indoor relative humidity (%) before ventilation is allowed. Typical for garages: 50–55%. Lower values trigger ventilation more often. |
 | **AH Diff Threshold** | Absolute Humidity difference in g/m³. The indoor air must be this much more humid than outdoor for ventilation to trigger. Higher = less frequent but more effective. Recommended: 3–5 g/m³. See [How Ventilation Works](#-how-ventilation-works). |
-| **Ventilation Opening** | How long the motor runs when opening to ventilation position. 1.5 s ≈ 7–10 cm gap. |
+| **Ventilation Opening** | How long the motor runs when opening to ventilation position (0.5–10 s, in 0.1 s steps). Default: 1.0 s. 1.5 s ≈ 7–10 cm gap. If the value is too small, some door drives ignore the stop pulse. |
 | **Check Interval** | How often humidity values are checked and the ventilation recommendation is recalculated. |
 | **Presence Entity** | Group, person, or sensor. Ventilation only opens when someone is home. If not set, presence is not checked. |
 | **Rain Close Delay** | Minutes to wait before closing the door when rain is detected. Prevents a just-opened door from closing immediately. 0 = close immediately. Recommended: 2–5 min. |

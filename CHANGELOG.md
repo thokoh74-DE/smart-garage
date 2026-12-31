@@ -1,5 +1,11 @@
 # Changelog / Änderungsprotokoll
 
+## [Unreleased]
+
+### Changed / Geändert
+
+- 🎚️ **Finer ventilation opening** – The opening duration can now be set in 0.1s steps instead of 0.5s steps (0.5–10s), so the ventilation gap can be set more precisely (#11). The default for new setups is now 1s (previously 2s), saved values stay unchanged. / **Feinere Öffnungsdauer der Lüftung** – Die Öffnungsdauer ist jetzt in 0,1s-Schritten statt in 0,5s-Schritten einstellbar (0,5–10s), der Lüftungsspalt lässt sich dadurch genauer einstellen (#11). Der Standard für neue Einrichtungen ist jetzt 1s (bisher 2s), gespeicherte Werte bleiben unverändert.
+
 ## [1.0.8] - 2026-12-31
 
 ### Added / Hinzugefügt
