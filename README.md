@@ -241,7 +241,7 @@ Pick one of three channels:
 |:--------|:---------|
 | **None** | Falls back to a persistent Home Assistant notification. |
 | **Standard notify service** | Free-text `domain.service` (e.g. `notify.mobile_app_thomas`), receives `title`/`message`. |
-| **Notify HA Plus** | Calls `notify_ha_plus.send_notification` directly, with its own settings: target group(s), silent, priority, tag. `critical` is set automatically per notification (e.g. always `true` for an accidental-opening alert). |
+| **[Notify HA Plus](https://github.com/thokoh74-DE/notify_ha_plus)** | Calls `notify_ha_plus.send_notification` directly, with its own settings: target group(s), silent, priority, tag. `critical` is set automatically per notification (e.g. always `true` for an accidental-opening alert). |
 
 All notifications (both channels) are sent bilingually — German and English combined in one title/message, e.g. *"Regen - Tor schließt / Rain - closing door"*.
 
