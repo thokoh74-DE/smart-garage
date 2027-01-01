@@ -484,6 +484,8 @@ ELSE:
     → "Do Not Ventilate"
 ```
 
+To keep the recommendation from flickering when values fluctuate, it only falls back once the AH difference is 10% of the threshold (at least 0.2 g/m³) or the indoor humidity is 2 percentage points below the respective limit. If a climate sensor drops out briefly, it is kept until the next check.
+
 ### When Does the Door Actually Open?
 
 The recommendation alone does **not** open the door. **All** of these conditions must be true simultaneously:
@@ -493,7 +495,7 @@ The recommendation alone does **not** open the door. **All** of these conditions
 | ✅ **Ventilation Auto** switch is ON | User has enabled automatic ventilation |
 | ✅ Recommendation is **"Ventilate"** | Calculation determined ventilation is effective |
 | ✅ Door is **closed** | Can't ventilate if already open |
-| ✅ Someone is **home** | Presence entity shows "home" (if configured) |
+| ✅ Someone is **home** | Presence entity shows "home" or "on" (if configured) |
 | ✅ **Sun is up** | Between sunrise and sunset |
 | ✅ It is **not raining** | Rain sensor is OFF (if configured) |
 

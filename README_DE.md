@@ -481,6 +481,8 @@ SONST:
     → "Nicht Lüften"
 ```
 
+Damit die Empfehlung bei schwankenden Werten nicht flackert, fällt sie erst zurück, wenn die AH-Differenz um 10 % des Schwellwerts (mindestens 0,2 g/m³) oder die Innenfeuchte um 2 Prozentpunkte unter der jeweiligen Grenze liegt. Fällt ein Klimasensor kurz aus, bleibt sie bis zur nächsten Prüfung bestehen.
+
 ### Wann öffnet das Tor tatsächlich?
 
 Die Empfehlung allein öffnet das Tor **nicht**. **Alle** Bedingungen müssen gleichzeitig erfüllt sein:
@@ -490,7 +492,7 @@ Die Empfehlung allein öffnet das Tor **nicht**. **Alle** Bedingungen müssen gl
 | ✅ Schalter **„Belüftung Automatik"** ist EIN | Nutzer hat automatische Lüftung aktiviert |
 | ✅ Empfehlung ist **„Lüften"** | Berechnung ergab, dass Lüften effektiv ist |
 | ✅ Tor ist **geschlossen** | Kann nicht lüften wenn bereits offen |
-| ✅ Jemand ist **zuhause** | Anwesenheits-Entity zeigt „home" (falls konfiguriert) |
+| ✅ Jemand ist **zuhause** | Anwesenheits-Entity zeigt „home" oder „on" (falls konfiguriert) |
 | ✅ **Sonne ist aufgegangen** | Zwischen Sonnenauf- und -untergang |
 | ✅ Es **regnet nicht** | Regensensor ist OFF (falls konfiguriert) |
 

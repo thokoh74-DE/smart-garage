@@ -79,6 +79,11 @@ DOOR_VENTILATING = "ventilating"
 VENT_RECOMMEND = "recommend"
 VENT_NEUTRAL = "neutral"
 VENT_NOT_RECOMMEND = "not_recommend"
+# How far a value must drop below its threshold before the recommendation
+# falls back (share of the AH threshold, at least MIN g/m3, and % humidity)
+VENT_AH_HYSTERESIS_RATIO = 0.1
+VENT_AH_HYSTERESIS_MIN = 0.2
+VENT_HUMIDITY_HYSTERESIS = 2
 
 EVENT_NOTIFICATION = f"{DOMAIN}_notification"
 PLATFORMS = ["cover", "sensor", "switch", "binary_sensor"]

@@ -92,6 +92,9 @@ from .const import (
     EVENT_NOTIFICATION,
     NOTIFY_TYPE_HA_PLUS,
     NOTIFY_TYPE_NOTIFY,
+    VENT_AH_HYSTERESIS_MIN,
+    VENT_AH_HYSTERESIS_RATIO,
+    VENT_HUMIDITY_HYSTERESIS,
     VENT_NEUTRAL,
     VENT_NOT_RECOMMEND,
     VENT_RECOMMEND,
@@ -1027,7 +1030,7 @@ class SmartGarageController:
             if self.is_raining and not was_raining:
                 self._handle_rain_start()
             if self.humidity_configured:
-                self._evaluate_ventilation()
+                self._evaluate_ventilation(keep_on_missing=True)
             self._notify_update()
 
         elif eid in (
@@ -1036,7 +1039,7 @@ class SmartGarageController:
             self.outdoor_temp_id,
             self.outdoor_hum_id,
         ):
-            self._evaluate_ventilation()
+            self._evaluate_ventilation(keep_on_missing=True)
             self._notify_update()
 
     @callback
@@ -1166,8 +1169,14 @@ class SmartGarageController:
 
     # -- Ventilation ----------------------------------------------------------
 
-    def _evaluate_ventilation(self) -> None:
-        """Recalculate absolute humidity, dew point, and recommendation."""
+    def _evaluate_ventilation(self, *, keep_on_missing: bool = False) -> None:
+        """Recalculate absolute humidity, dew point, and recommendation.
+
+        With ``keep_on_missing`` the previous values are kept while a climate
+        sensor has no value, so a brief dropout doesn't make the
+        recommendation flip. The periodic check doesn't use it, so a sensor
+        that stays away still ends the recommendation.
+        """
         if not self.vent_enabled_cfg or not self.humidity_configured:
             self.vent_recommendation = VENT_NOT_RECOMMEND
             return
@@ -1180,6 +1189,13 @@ class SmartGarageController:
         if self.rain_configured:
             rain_state = self.hass.states.get(self.rain_sensor_id)
             self.is_raining = rain_state is not None and rain_state.state == STATE_ON
+
+        if (
+            keep_on_missing
+            and not self.is_raining
+            and any(v is None for v in (indoor_temp, indoor_hum, outdoor_temp, outdoor_hum))
+        ):
+            return
 
         self.ah_indoor = (
             absolute_humidity(indoor_temp, indoor_hum) if indoor_temp is not None and indoor_hum is not None else None
@@ -1207,9 +1223,19 @@ class SmartGarageController:
         if self.ah_outdoor >= self.ah_indoor:
             self.vent_recommendation = VENT_NOT_RECOMMEND
             return
-        if self.ah_diff >= self.ah_diff_threshold and indoor_hum >= self.hum_threshold:
+        # Hysteresis: a level is reached at its threshold, but only left again
+        # once the value has dropped clearly below it. Otherwise sensor noise
+        # around a threshold makes the recommendation flicker.
+        ah_margin = max(VENT_AH_HYSTERESIS_MIN, self.ah_diff_threshold * VENT_AH_HYSTERESIS_RATIO)
+        previous = self.vent_recommendation
+        keep_recommend = previous == VENT_RECOMMEND
+        keep_neutral = previous in (VENT_RECOMMEND, VENT_NEUTRAL)
+        recommend_ah = self.ah_diff_threshold - (ah_margin if keep_recommend else 0)
+        recommend_hum = self.hum_threshold - (VENT_HUMIDITY_HYSTERESIS if keep_recommend else 0)
+        neutral_ah = self.ah_diff_threshold * 0.5 - (ah_margin if keep_neutral else 0)
+        if self.ah_diff >= recommend_ah and indoor_hum >= recommend_hum:
             self.vent_recommendation = VENT_RECOMMEND
-        elif self.ah_diff >= (self.ah_diff_threshold * 0.5):
+        elif self.ah_diff >= neutral_ah:
             self.vent_recommendation = VENT_NEUTRAL
         else:
             self.vent_recommendation = VENT_NOT_RECOMMEND
@@ -1223,11 +1249,13 @@ class SmartGarageController:
             return
         if self.presence_entity:
             presence = self.hass.states.get(self.presence_entity)
-            if presence and presence.state not in (STATE_HOME, "home", "Anwesend"):
+            if presence and presence.state not in (STATE_HOME, STATE_ON, "Anwesend"):
+                _LOGGER.debug("Smart Garage: Auto ventilation blocked - nobody home (%s)", presence.state)
                 if self.is_ventilating:
                     self.hass.async_create_task(self.async_close_ventilation())
                 return
         if not sun_is_up(self.hass):
+            _LOGGER.debug("Smart Garage: Auto ventilation blocked - sun is down")
             if self.is_ventilating:
                 self.hass.async_create_task(self.async_close_ventilation())
             return
@@ -1235,6 +1263,13 @@ class SmartGarageController:
             self.hass.async_create_task(self.async_open_ventilation())
         elif self.vent_recommendation == VENT_NOT_RECOMMEND and self.is_ventilating:
             self.hass.async_create_task(self.async_close_ventilation())
+        else:
+            _LOGGER.debug(
+                "Smart Garage: Auto ventilation unchanged (recommendation=%s, ventilating=%s, door=%s)",
+                self.vent_recommendation,
+                self.is_ventilating,
+                self.door_state,
+            )
 
     # -- Notifications ----------------------------------------------------------
 
