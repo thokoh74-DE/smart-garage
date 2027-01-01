@@ -269,6 +269,13 @@ class SmartGarageOptionsFlow(OptionsFlow):
         """Get config value with default."""
         return self._data.get(k, d)
 
+    def _update(self, ui, clearable):
+        """Apply the form input. An emptied entity field is missing from it."""
+        for key in clearable:
+            if key not in ui:
+                self._data.pop(key, None)
+        self._data.update(ui)
+
     def _save(self):
         """Save config and create entry."""
         self.hass.config_entries.async_update_entry(self._entry, data=self._data)
@@ -314,7 +321,7 @@ class SmartGarageOptionsFlow(OptionsFlow):
     async def async_step_opt_sensors(self, ui=None):
         """Position sensors."""
         if ui:
-            self._data.update(ui)
+            self._update(ui, (CONF_CLOSED_SENSOR, CONF_OPEN_SENSOR, CONF_VIBRATION_SENSOR, CONF_EXTERNAL_BUTTON))
             return self._save()
         return self.async_show_form(
             step_id="opt_sensors",
@@ -485,7 +492,17 @@ class SmartGarageOptionsFlow(OptionsFlow):
     async def async_step_opt_vent_sensors(self, ui=None):
         """Ventilation sensor config."""
         if ui:
-            self._data.update(ui)
+            self._update(
+                ui,
+                (
+                    CONF_INDOOR_TEMP_SENSOR,
+                    CONF_INDOOR_HUMIDITY_SENSOR,
+                    CONF_OUTDOOR_TEMP_SENSOR,
+                    CONF_OUTDOOR_HUMIDITY_SENSOR,
+                    CONF_RAIN_SENSOR,
+                    CONF_PRESENCE_ENTITY,
+                ),
+            )
             return self._save()
         return self.async_show_form(
             step_id="opt_vent_sensors",

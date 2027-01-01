@@ -94,6 +94,16 @@ from .const import (
     NOTIFY_TYPE_NOTIFY,
     VENT_AH_HYSTERESIS_MIN,
     VENT_AH_HYSTERESIS_RATIO,
+    VENT_AUTO_CLOSES_NEXT,
+    VENT_AUTO_DOOR_NOT_CLOSED,
+    VENT_AUTO_NIGHT,
+    VENT_AUTO_NO_DATA,
+    VENT_AUTO_NOT_HOME,
+    VENT_AUTO_NOT_RECOMMENDED,
+    VENT_AUTO_OFF,
+    VENT_AUTO_OPENS_NEXT,
+    VENT_AUTO_RAINING,
+    VENT_AUTO_VENTILATING,
     VENT_CLIMATE_SETTLE_S,
     VENT_HUMIDITY_HYSTERESIS,
     VENT_NEUTRAL,
@@ -253,6 +263,9 @@ class SmartGarageController:
         self.dp_outdoor: float | None = None
         self.is_raining: bool = False
         self.vent_recommendation: str = VENT_NOT_RECOMMEND
+        self.vent_last_check: datetime | None = None
+        self.vent_last_check_status: str | None = None
+        self.vent_next_check: datetime | None = None
 
         # Switch states (set by switch entities via RestoreEntity)
         self.sw_ventilation_auto: bool = False
@@ -381,6 +394,11 @@ class SmartGarageController:
                     timedelta(minutes=self.check_interval),
                 )
             )
+            self.vent_next_check = dt_util.utcnow() + timedelta(minutes=self.check_interval)
+            if self.presence_entity:
+                self._unsub.append(
+                    async_track_state_change_event(self.hass, [self.presence_entity], self._async_presence_changed)
+                )
 
         self._sync_from_sensors()
         if self.vent_enabled_cfg and self.humidity_configured:
@@ -1259,38 +1277,80 @@ class SmartGarageController:
             self.vent_recommendation = VENT_NOT_RECOMMEND
 
     @callback
+    def _async_presence_changed(self, _event: Event) -> None:
+        """Refresh the automation status. The door only reacts at the next check."""
+        self._notify_update()
+
+    @property
+    def vent_auto_status(self) -> str:
+        """What the automatic ventilation does at the next check, or why not.
+
+        The periodic check acts on this value, so what the diagnostic sensor
+        shows can't differ from what the automation does.
+        """
+        if not self.sw_ventilation_auto:
+            return VENT_AUTO_OFF
+
+        blocked: str | None = None
+        presence = self.hass.states.get(self.presence_entity) if self.presence_entity else None
+        if presence and presence.state not in (STATE_HOME, STATE_ON, "Anwesend"):
+            blocked = VENT_AUTO_NOT_HOME
+        elif not sun_is_up(self.hass):
+            blocked = VENT_AUTO_NIGHT
+
+        if self.is_ventilating:
+            if blocked or self.vent_recommendation == VENT_NOT_RECOMMEND:
+                return VENT_AUTO_CLOSES_NEXT
+            return VENT_AUTO_VENTILATING
+        if blocked:
+            return blocked
+        if self.vent_recommendation != VENT_RECOMMEND:
+            if self.is_raining:
+                return VENT_AUTO_RAINING
+            if self.ah_diff is None:
+                return VENT_AUTO_NO_DATA
+            return VENT_AUTO_NOT_RECOMMENDED
+        if self.door_state != DOOR_CLOSED:
+            return VENT_AUTO_DOOR_NOT_CLOSED
+        return VENT_AUTO_OPENS_NEXT
+
+    @property
+    def vent_auto_details(self) -> dict[str, Any]:
+        """Return the inputs behind ``vent_auto_status``."""
+        presence = self.hass.states.get(self.presence_entity) if self.presence_entity else None
+        return {
+            "recommendation": self.vent_recommendation,
+            "ah_diff": self.ah_diff,
+            "ah_diff_threshold": self.ah_diff_threshold,
+            "indoor_humidity": _safe_float(self.hass, self.indoor_hum_id),
+            "humidity_threshold": self.hum_threshold,
+            "is_raining": self.is_raining,
+            "sun_is_up": sun_is_up(self.hass),
+            "presence_entity": self.presence_entity,
+            "presence_state": presence.state if presence else None,
+            "door_state": self.door_state,
+            "last_check": self.vent_last_check.isoformat() if self.vent_last_check else None,
+            "last_check_status": self.vent_last_check_status,
+            "next_check": self.vent_next_check.isoformat() if self.vent_next_check else None,
+        }
+
+    @callback
     def _async_periodic_vent_check(self, _now) -> None:
         """Periodic re-evaluation with optional auto-control."""
         if not self._climate_settle_unsub:
             # Otherwise new values are still arriving: act on the last
             # complete evaluation instead of a mix of old and new values.
             self._evaluate_ventilation()
+        status = self.vent_auto_status
+        self.vent_last_check = dt_util.utcnow()
+        self.vent_last_check_status = status
+        self.vent_next_check = self.vent_last_check + timedelta(minutes=self.check_interval)
         self._notify_update()
-        if not self.sw_ventilation_auto:
-            return
-        if self.presence_entity:
-            presence = self.hass.states.get(self.presence_entity)
-            if presence and presence.state not in (STATE_HOME, STATE_ON, "Anwesend"):
-                _LOGGER.debug("Smart Garage: Auto ventilation blocked - nobody home (%s)", presence.state)
-                if self.is_ventilating:
-                    self.hass.async_create_task(self.async_close_ventilation())
-                return
-        if not sun_is_up(self.hass):
-            _LOGGER.debug("Smart Garage: Auto ventilation blocked - sun is down")
-            if self.is_ventilating:
-                self.hass.async_create_task(self.async_close_ventilation())
-            return
-        if self.vent_recommendation == VENT_RECOMMEND and not self.is_ventilating and self.door_state == DOOR_CLOSED:
+        _LOGGER.debug("Smart Garage: Auto ventilation check: %s %s", status, self.vent_auto_details)
+        if status == VENT_AUTO_OPENS_NEXT:
             self.hass.async_create_task(self.async_open_ventilation())
-        elif self.vent_recommendation == VENT_NOT_RECOMMEND and self.is_ventilating:
+        elif status == VENT_AUTO_CLOSES_NEXT:
             self.hass.async_create_task(self.async_close_ventilation())
-        else:
-            _LOGGER.debug(
-                "Smart Garage: Auto ventilation unchanged (recommendation=%s, ventilating=%s, door=%s)",
-                self.vent_recommendation,
-                self.is_ventilating,
-                self.door_state,
-            )
 
     # -- Notifications ----------------------------------------------------------
 

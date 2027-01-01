@@ -239,6 +239,21 @@
       },
       "dew_point_outdoor": {
         "name": "Dew Point Outdoor"
+      },
+      "ventilation_auto_status": {
+        "name": "Ventilation Auto Status",
+        "state": {
+          "off": "Off",
+          "not_home": "Nobody home",
+          "night": "Sun is down",
+          "no_data": "Climate values missing",
+          "raining": "Raining",
+          "not_recommended": "Ventilation not recommended",
+          "door_not_closed": "Door not closed",
+          "opens_at_next_check": "Opens at next check",
+          "ventilating": "Ventilating",
+          "closes_at_next_check": "Closes at next check"
+        }
       }
     },
     "binary_sensor": {

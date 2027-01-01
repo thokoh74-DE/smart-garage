@@ -69,5 +69,7 @@ async def async_get_config_entry_diagnostics(
             "dp_indoor": ctrl.dp_indoor,
             "dp_outdoor": ctrl.dp_outdoor,
             "is_raining": ctrl.is_raining,
+            "auto_status": ctrl.vent_auto_status,
+            "auto_details": ctrl.vent_auto_details,
         },
     }

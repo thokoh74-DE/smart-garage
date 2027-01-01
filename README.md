@@ -287,6 +287,7 @@ Homematic actors communicate over RF and occasionally need to retry a command be
 | Limit Switch Top | `binary_sensor` | Mirrors hardware sensor state; colors in dashboards via `state_color` |
 | Vibration Sensor | `sensor` | Mirrors hardware sensor state |
 | Control Switch | `sensor` | Mirrors hardware sensor state |
+| Ventilation Auto Status | `sensor` | When ventilation and climate sensors are configured. Shows what the automation is doing or why it does not start (e.g. "Nobody home", "Ventilation not recommended", "Opens at next check"). The attributes contain measurements, thresholds, the state of the presence entity and the last and next check |
 
 ---
 

@@ -284,6 +284,7 @@ Homematic-Aktoren kommunizieren per Funk und müssen einen Befehl gelegentlich w
 | Endschalter unten / oben | `binary_sensor` | Spiegelt Hardware-Sensorstatus; Icon-Einfärbung im Dashboard via `state_color` möglich |
 | Erschütterungssensor | `sensor` | Spiegelt Hardware-Sensorstatus |
 | Schaltaktor | `sensor` | Spiegelt Hardware-Sensorstatus |
+| Lüftungsautomatik Status | `sensor` | Bei aktivierter Lüftung mit Klima-Sensoren. Zeigt, was die Automatik tut oder warum sie nicht startet (z.B. „Niemand zuhause“, „Lüften nicht empfohlen“, „Öffnet bei nächster Prüfung“). Die Attribute enthalten Messwerte, Schwellen, den Zustand der Anwesenheits-Entity sowie letzte und nächste Prüfung |
 
 ---
 

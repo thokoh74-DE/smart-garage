@@ -60,16 +60,19 @@ class VentAutoSwitch(_BaseSwitch):
         if last and last.state == "on":
             self._is_on = True
         self._ctrl.sw_ventilation_auto = self._is_on
+        self._ctrl._notify_update()
 
     async def async_turn_on(self, **kwargs) -> None:
         self._is_on = True
         self._ctrl.sw_ventilation_auto = True
         self.async_write_ha_state()
+        self._ctrl._notify_update()
 
     async def async_turn_off(self, **kwargs) -> None:
         self._is_on = False
         self._ctrl.sw_ventilation_auto = False
         self.async_write_ha_state()
+        self._ctrl._notify_update()
         if self._ctrl.is_ventilating:
             await self._ctrl.async_close_ventilation()
 

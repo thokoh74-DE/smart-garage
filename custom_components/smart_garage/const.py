@@ -89,5 +89,29 @@ VENT_HUMIDITY_HYSTERESIS = 2
 # the first one, so they are not evaluated as a mix of old and new values.
 VENT_CLIMATE_SETTLE_S = 5
 
+# What the automatic ventilation is doing, or why it isn't doing anything
+VENT_AUTO_OFF = "off"
+VENT_AUTO_NOT_HOME = "not_home"
+VENT_AUTO_NIGHT = "night"
+VENT_AUTO_NO_DATA = "no_data"
+VENT_AUTO_RAINING = "raining"
+VENT_AUTO_NOT_RECOMMENDED = "not_recommended"
+VENT_AUTO_DOOR_NOT_CLOSED = "door_not_closed"
+VENT_AUTO_OPENS_NEXT = "opens_at_next_check"
+VENT_AUTO_VENTILATING = "ventilating"
+VENT_AUTO_CLOSES_NEXT = "closes_at_next_check"
+VENT_AUTO_STATES = [
+    VENT_AUTO_OFF,
+    VENT_AUTO_NOT_HOME,
+    VENT_AUTO_NIGHT,
+    VENT_AUTO_NO_DATA,
+    VENT_AUTO_RAINING,
+    VENT_AUTO_NOT_RECOMMENDED,
+    VENT_AUTO_DOOR_NOT_CLOSED,
+    VENT_AUTO_OPENS_NEXT,
+    VENT_AUTO_VENTILATING,
+    VENT_AUTO_CLOSES_NEXT,
+]
+
 EVENT_NOTIFICATION = f"{DOMAIN}_notification"
 PLATFORMS = ["cover", "sensor", "switch", "binary_sensor"]

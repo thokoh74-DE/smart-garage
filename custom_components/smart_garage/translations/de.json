@@ -12,11 +12,9 @@
           "pulse_timeout_s": "Maximale Wartezeit"
         },
         "data_description": {
+          "name": "Gerätename und Präfix aller Entities.",
           "wait_for_pulse": "Wartet, bis der Aktor jeden Schaltbefehl ausgeführt hat, und startet erst dann die Impulspause. Fehlgeschlagene Impulse werden nicht mitgezählt. Einschalten, wenn Impulse zu schnell aufeinander folgen (z.B. bei WLAN-Aktoren wie Shelly). Aus = bisheriges Verhalten.",
           "pulse_timeout_s": "Wie lange höchstens auf die Ausführung eines Schaltbefehls gewartet wird. Danach gilt der Befehl als fehlgeschlagen. Ein Stopp-Befehl kann sich dadurch entsprechend verzögern. Wirkt nur, wenn „Impulsausführung abwarten“ eingeschaltet ist."
-        },
-        "data_description": {
-          "name": "Gerätename und Präfix aller Entities."
         }
       },
       "sensors": {
@@ -242,6 +240,21 @@
       },
       "dew_point_outdoor": {
         "name": "Taupunkt Außen"
+      },
+      "ventilation_auto_status": {
+        "name": "Lüftungsautomatik Status",
+        "state": {
+          "off": "Ausgeschaltet",
+          "not_home": "Niemand zuhause",
+          "night": "Sonne untergegangen",
+          "no_data": "Klimawerte fehlen",
+          "raining": "Es regnet",
+          "not_recommended": "Lüften nicht empfohlen",
+          "door_not_closed": "Tor nicht geschlossen",
+          "opens_at_next_check": "Öffnet bei nächster Prüfung",
+          "ventilating": "Lüftet",
+          "closes_at_next_check": "Schließt bei nächster Prüfung"
+        }
       }
     },
     "binary_sensor": {
