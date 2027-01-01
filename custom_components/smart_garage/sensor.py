@@ -23,6 +23,7 @@ from .const import (
     DOOR_STOPPED_DOWN,
     DOOR_STOPPED_UP,
     DOOR_VENTILATING,
+    VENT_AUTO_STATES,
 )
 from .controller import SmartGarageController
 
@@ -98,6 +99,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         entities.extend(
             [
                 VentRec(entry, ctrl),
+                DiagVentAuto(entry, ctrl),
                 AbsHum(entry, ctrl, "indoor"),
                 AbsHum(entry, ctrl, "outdoor"),
                 DewPt(entry, ctrl, "indoor"),
@@ -315,6 +317,29 @@ class VentRec(_CtrlMixin, SensorEntity):
             "dp_outdoor": c.dp_outdoor,
             "is_raining": c.is_raining,
         }
+
+
+class DiagVentAuto(_CtrlMixin, SensorEntity):
+    """What the automatic ventilation is doing, or why it isn't."""
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:fan-auto"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = VENT_AUTO_STATES
+    _attr_translation_key = "ventilation_auto_status"
+
+    def __init__(self, entry, ctrl):
+        self._ctrl = ctrl
+        self._attr_unique_id = f"{DOMAIN}_{entry.entry_id}_vent_auto_status"
+
+    @property
+    def native_value(self) -> str:
+        return self._ctrl.vent_auto_status
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return self._ctrl.vent_auto_details
 
 
 class AbsHum(_CtrlMixin, SensorEntity):

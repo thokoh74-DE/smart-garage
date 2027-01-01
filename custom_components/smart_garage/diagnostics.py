@@ -58,6 +58,8 @@ async def async_get_config_entry_diagnostics(
         },
         "ventilation": {
             "enabled": ctrl.vent_enabled_cfg,
+            "until_open": ctrl.vent_until_open,
+            "open_s": ctrl.vent_open_s,
             "humidity_configured": ctrl.humidity_configured,
             "rain_configured": ctrl.rain_configured,
             "recommendation": ctrl.vent_recommendation,
@@ -67,5 +69,7 @@ async def async_get_config_entry_diagnostics(
             "dp_indoor": ctrl.dp_indoor,
             "dp_outdoor": ctrl.dp_outdoor,
             "is_raining": ctrl.is_raining,
+            "auto_status": ctrl.vent_auto_status,
+            "auto_details": ctrl.vent_auto_details,
         },
     }

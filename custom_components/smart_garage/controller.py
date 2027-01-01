@@ -60,6 +60,7 @@ from .const import (
     CONF_TRAVEL_TIME_S,
     CONF_VENTILATION_CHECK_INTERVAL,
     CONF_VENTILATION_OPEN_S,
+    CONF_VENTILATION_UNTIL_OPEN,
     CONF_VIBRATION_SENSOR,
     CONF_WAIT_FOR_PULSE,
     DEFAULT_ACTOR_UNREACHABLE_GRACE_S,
@@ -78,6 +79,7 @@ from .const import (
     DEFAULT_TRAVEL_TIME_S,
     DEFAULT_VENTILATION_CHECK_INTERVAL,
     DEFAULT_VENTILATION_OPEN_S,
+    DEFAULT_VENTILATION_UNTIL_OPEN,
     DEFAULT_WAIT_FOR_PULSE,
     DOMAIN,
     DOOR_CLOSED,
@@ -90,9 +92,25 @@ from .const import (
     EVENT_NOTIFICATION,
     NOTIFY_TYPE_HA_PLUS,
     NOTIFY_TYPE_NOTIFY,
+    VENT_AH_HYSTERESIS_MIN,
+    VENT_AH_HYSTERESIS_RATIO,
+    VENT_AUTO_CLOSES_NEXT,
+    VENT_AUTO_DOOR_NOT_CLOSED,
+    VENT_AUTO_NIGHT,
+    VENT_AUTO_NO_DATA,
+    VENT_AUTO_NOT_HOME,
+    VENT_AUTO_NOT_RECOMMENDED,
+    VENT_AUTO_OFF,
+    VENT_AUTO_OPENS_NEXT,
+    VENT_AUTO_RAINING,
+    VENT_AUTO_VENTILATING,
+    VENT_CLIMATE_SETTLE_S,
+    VENT_HUMIDITY_HYSTERESIS,
     VENT_NEUTRAL,
     VENT_NOT_RECOMMEND,
     VENT_RECOMMEND,
+    VENTILATION_MIN_GAP_S,
+    VENTILATION_SENSOR_TIMEOUT_S,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -164,6 +182,7 @@ class SmartGarageController:
         self.pulse_timeout = float(config.get(CONF_PULSE_TIMEOUT_S, DEFAULT_PULSE_TIMEOUT_S))
         self.travel_time = int(config.get(CONF_TRAVEL_TIME_S, DEFAULT_TRAVEL_TIME_S))
         self.vent_open_s = float(config.get(CONF_VENTILATION_OPEN_S, DEFAULT_VENTILATION_OPEN_S))
+        self.vent_until_open = bool(config.get(CONF_VENTILATION_UNTIL_OPEN, DEFAULT_VENTILATION_UNTIL_OPEN))
 
         self.closed_sensor: str | None = config.get(CONF_CLOSED_SENSOR)
         self.open_sensor: str | None = config.get(CONF_OPEN_SENSOR)
@@ -225,6 +244,16 @@ class SmartGarageController:
         self._command_seq: int = 0
         self._move_start_position: int = 0
         self._explicit_full_open: bool = False
+        # True from the start of a ventilation opening until the closed
+        # sensor has reported "not closed" or the door is driven down again.
+        # With a small gap the sensor may never leave its active range, so
+        # until then an active closed sensor does not mean "door closed".
+        self._vent_gap_unconfirmed: bool = False
+        # True from the start pulse to the stop pulse of a ventilation opening.
+        # A bouncing closed sensor must not sync to CLOSED while the door moves.
+        self._vent_opening: bool = False
+        self._vent_abort = asyncio.Event()
+        self._vent_sensor_event = asyncio.Event()
 
         # Ventilation
         self.ah_indoor: float | None = None
@@ -234,6 +263,9 @@ class SmartGarageController:
         self.dp_outdoor: float | None = None
         self.is_raining: bool = False
         self.vent_recommendation: str = VENT_NOT_RECOMMEND
+        self.vent_last_check: datetime | None = None
+        self.vent_last_check_status: str | None = None
+        self.vent_next_check: datetime | None = None
 
         # Switch states (set by switch entities via RestoreEntity)
         self.sw_ventilation_auto: bool = False
@@ -249,6 +281,7 @@ class SmartGarageController:
         self._travel_unsub = None
         self._rain_close_unsub = None
         self._safety_close_unsub = None
+        self._climate_settle_unsub = None
         self._update_callbacks: list = []
 
     # -- Device info ------------------------------------------------
@@ -361,6 +394,11 @@ class SmartGarageController:
                     timedelta(minutes=self.check_interval),
                 )
             )
+            self.vent_next_check = dt_util.utcnow() + timedelta(minutes=self.check_interval)
+            if self.presence_entity:
+                self._unsub.append(
+                    async_track_state_change_event(self.hass, [self.presence_entity], self._async_presence_changed)
+                )
 
         self._sync_from_sensors()
         if self.vent_enabled_cfg and self.humidity_configured:
@@ -376,6 +414,7 @@ class SmartGarageController:
             self._rain_close_unsub,
             self._safety_close_unsub,
             self._actor_unreachable_unsub,
+            self._climate_settle_unsub,
         ):
             if handle:
                 handle()
@@ -383,6 +422,7 @@ class SmartGarageController:
         self._rain_close_unsub = None
         self._safety_close_unsub = None
         self._actor_unreachable_unsub = None
+        self._climate_settle_unsub = None
 
     # -- Sensor helpers -------------------------------------------------
 
@@ -411,6 +451,7 @@ class SmartGarageController:
         old = self.door_state
         self._sync_state = state
         self._pulse_count = 0
+        self._vent_gap_unconfirmed = False
         self.position = position
         self._move_start = None
         if state == DOOR_CLOSED:
@@ -431,6 +472,9 @@ class SmartGarageController:
             self._sync_state,
             new_state,
         )
+        if new_state == DOOR_CLOSING:
+            # Heading down: an active closed sensor is meaningful again.
+            self._vent_gap_unconfirmed = False
         if new_state in (DOOR_OPENING, DOOR_CLOSING):
             # Capture the position we are moving FROM, so a brief
             # multi-pulse reversal doesn't reset the baseline to 0/100.
@@ -706,6 +750,7 @@ class SmartGarageController:
 
     async def async_close(self) -> None:
         """Close the garage door."""
+        self._end_vent_wait()
         async with self._exclusive_command():
             await self._async_close_impl()
 
@@ -727,6 +772,7 @@ class SmartGarageController:
 
     async def async_stop(self) -> None:
         """Stop the garage door."""
+        self._end_vent_wait()
         async with self._exclusive_command():
             await self._async_stop_impl()
 
@@ -753,6 +799,45 @@ class SmartGarageController:
             return
         self._cancel_travel_timer()
 
+    def _end_vent_wait(self) -> None:
+        """Stop a running ventilation opening right away."""
+        self._vent_abort.set()
+        self._vent_sensor_event.set()
+
+    async def _wait_ventilation_gap(self, by_sensor: bool) -> None:
+        """Wait between the start pulse and the stop pulse.
+
+        Normally lasts for the opening duration. With ``by_sensor`` the
+        opening duration is ignored and the wait ends as soon as the closed
+        sensor reports open, at the latest after the timeout. A stop or close
+        command ends either wait early.
+        """
+        # Without a short pause the drive would see one long pulse.
+        await asyncio.sleep(VENTILATION_MIN_GAP_S)
+        if not by_sensor:
+            with contextlib.suppress(TimeoutError):
+                async with asyncio.timeout(max(self.vent_open_s - VENTILATION_MIN_GAP_S, 0)):
+                    await self._vent_abort.wait()
+            return
+        try:
+            async with asyncio.timeout(VENTILATION_SENSOR_TIMEOUT_S - VENTILATION_MIN_GAP_S):
+                await self._vent_sensor_event.wait()
+        except TimeoutError:
+            _LOGGER.warning(
+                "Smart Garage: closed sensor did not report open within %ss after the start pulse - stopping.",
+                VENTILATION_SENSOR_TIMEOUT_S,
+            )
+            self._fire_notification(
+                self._bi("Lüftung: Endschalter meldet nicht", "Ventilation: limit switch not reporting"),
+                self._bi(
+                    "Der untere Endschalter hat beim Lüften nicht rechtzeitig „offen“ gemeldet. "
+                    "Das Tor wurde gestoppt - bitte prüfen.",
+                    "The closed limit switch did not report open in time while opening for ventilation. "
+                    "The door was stopped - please check it.",
+                ),
+                critical=True,
+            )
+
     async def async_open_ventilation(self) -> None:
         """Open the door to ventilation position."""
         async with self._exclusive_command():
@@ -767,18 +852,38 @@ class SmartGarageController:
         if self.door_state != DOOR_CLOSED:
             return
         self.last_command = "ventilate"
-        _LOGGER.info("Smart Garage: Ventilation open (%.1fs)", self.vent_open_s)
-        await self._do_pulse()
-        if self.door_state == DOOR_CLOSED:
-            # The opening pulse never reached the actor. Sending the second
-            # one now would start the door instead of stopping it.
-            return
-        await asyncio.sleep(self.vent_open_s)
-        # The ventilation gap IS the intended delay between these two
-        # pulses. Override _last_pulse_time so the gap enforcement in
-        # _do_pulse doesn't add extra waiting on top of it.
-        self._last_pulse_time = dt_util.utcnow() - timedelta(seconds=self.pulse_delay)
-        await self._do_pulse()
+        # Only wait for the sensor if it currently confirms "closed". If it is
+        # missing or unavailable, its change could never be seen.
+        by_sensor = bool(
+            self.vent_until_open and self.closed_sensor and self._sensor_active(self.closed_sensor, self.closed_invert)
+        )
+        if by_sensor:
+            _LOGGER.info("Smart Garage: Ventilation open (until the closed sensor reports open)")
+        else:
+            _LOGGER.info("Smart Garage: Ventilation open (%.1fs)", self.vent_open_s)
+        self._vent_gap_unconfirmed = True
+        self._vent_abort.clear()
+        self._vent_sensor_event.clear()
+        self._vent_opening = True
+        try:
+            await self._do_pulse()
+            if self.door_state == DOOR_CLOSED:
+                # The opening pulse never reached the actor. Sending the second
+                # one now would start the door instead of stopping it.
+                self._vent_gap_unconfirmed = False
+                return
+            await self._wait_ventilation_gap(by_sensor)
+            if self.door_state != DOOR_OPENING:
+                # Stopped by the wall button or confirmed fully open meanwhile.
+                # Another pulse would start the door instead of stopping it.
+                return
+            # The ventilation gap IS the intended delay between these two
+            # pulses. Override _last_pulse_time so the gap enforcement in
+            # _do_pulse doesn't add extra waiting on top of it.
+            self._last_pulse_time = dt_util.utcnow() - timedelta(seconds=self.pulse_delay)
+            await self._do_pulse()
+        finally:
+            self._vent_opening = False
         self.is_ventilating = True
         self._notify_update()
 
@@ -885,7 +990,12 @@ class SmartGarageController:
         if eid == self.closed_sensor:
             if new.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
                 return
-            if self._sensor_active(eid, self.closed_invert):
+            if not self._sensor_active(eid, self.closed_invert):
+                self._vent_gap_unconfirmed = False
+                self._vent_sensor_event.set()
+            elif self._vent_gap_unconfirmed or self._vent_opening:
+                _LOGGER.debug("Smart Garage: Closed sensor still active in ventilation gap - ignored")
+            else:
                 self._do_sync(DOOR_CLOSED, 0)
                 self._cancel_travel_timer()
                 self._notify_update()
@@ -925,7 +1035,8 @@ class SmartGarageController:
                 self._schedule_vibration_safety()
             if not is_on and was_on:
                 if self.closed_sensor and self._sensor_active(self.closed_sensor, self.closed_invert):
-                    self._do_sync(DOOR_CLOSED, 0)
+                    if not (self._vent_gap_unconfirmed or self._vent_opening):
+                        self._do_sync(DOOR_CLOSED, 0)
                 elif self.open_sensor and self._sensor_active(self.open_sensor, self.open_invert):
                     if not (self.is_ventilating and self.safety_enabled):
                         self._do_sync(DOOR_OPEN, 100)
@@ -939,7 +1050,7 @@ class SmartGarageController:
             if self.is_raining and not was_raining:
                 self._handle_rain_start()
             if self.humidity_configured:
-                self._evaluate_ventilation()
+                self._evaluate_ventilation(keep_on_missing=True)
             self._notify_update()
 
         elif eid in (
@@ -948,8 +1059,7 @@ class SmartGarageController:
             self.outdoor_temp_id,
             self.outdoor_hum_id,
         ):
-            self._evaluate_ventilation()
-            self._notify_update()
+            self._schedule_climate_evaluation()
 
     @callback
     def _async_external_button(self, event: Event) -> None:
@@ -1078,8 +1188,31 @@ class SmartGarageController:
 
     # -- Ventilation ----------------------------------------------------------
 
-    def _evaluate_ventilation(self) -> None:
-        """Recalculate absolute humidity, dew point, and recommendation."""
+    def _schedule_climate_evaluation(self) -> None:
+        """Evaluate shortly after a climate update, once all values are in.
+
+        The window starts with the first update and isn't extended by later
+        ones, so a chatty sensor can't postpone the evaluation forever.
+        """
+        if self._climate_settle_unsub:
+            return
+
+        @callback
+        def _settled(_now):
+            self._climate_settle_unsub = None
+            self._evaluate_ventilation(keep_on_missing=True)
+            self._notify_update()
+
+        self._climate_settle_unsub = async_call_later(self.hass, VENT_CLIMATE_SETTLE_S, _settled)
+
+    def _evaluate_ventilation(self, *, keep_on_missing: bool = False) -> None:
+        """Recalculate absolute humidity, dew point, and recommendation.
+
+        With ``keep_on_missing`` the previous values are kept while a climate
+        sensor has no value, so a brief dropout doesn't make the
+        recommendation flip. The periodic check doesn't use it, so a sensor
+        that stays away still ends the recommendation.
+        """
         if not self.vent_enabled_cfg or not self.humidity_configured:
             self.vent_recommendation = VENT_NOT_RECOMMEND
             return
@@ -1092,6 +1225,13 @@ class SmartGarageController:
         if self.rain_configured:
             rain_state = self.hass.states.get(self.rain_sensor_id)
             self.is_raining = rain_state is not None and rain_state.state == STATE_ON
+
+        if (
+            keep_on_missing
+            and not self.is_raining
+            and any(v is None for v in (indoor_temp, indoor_hum, outdoor_temp, outdoor_hum))
+        ):
+            return
 
         self.ah_indoor = (
             absolute_humidity(indoor_temp, indoor_hum) if indoor_temp is not None and indoor_hum is not None else None
@@ -1119,33 +1259,97 @@ class SmartGarageController:
         if self.ah_outdoor >= self.ah_indoor:
             self.vent_recommendation = VENT_NOT_RECOMMEND
             return
-        if self.ah_diff >= self.ah_diff_threshold and indoor_hum >= self.hum_threshold:
+        # Hysteresis: a level is reached at its threshold, but only left again
+        # once the value has dropped clearly below it. Otherwise sensor noise
+        # around a threshold makes the recommendation flicker.
+        ah_margin = max(VENT_AH_HYSTERESIS_MIN, self.ah_diff_threshold * VENT_AH_HYSTERESIS_RATIO)
+        previous = self.vent_recommendation
+        keep_recommend = previous == VENT_RECOMMEND
+        keep_neutral = previous in (VENT_RECOMMEND, VENT_NEUTRAL)
+        recommend_ah = self.ah_diff_threshold - (ah_margin if keep_recommend else 0)
+        recommend_hum = self.hum_threshold - (VENT_HUMIDITY_HYSTERESIS if keep_recommend else 0)
+        neutral_ah = self.ah_diff_threshold * 0.5 - (ah_margin if keep_neutral else 0)
+        if self.ah_diff >= recommend_ah and indoor_hum >= recommend_hum:
             self.vent_recommendation = VENT_RECOMMEND
-        elif self.ah_diff >= (self.ah_diff_threshold * 0.5):
+        elif self.ah_diff >= neutral_ah:
             self.vent_recommendation = VENT_NEUTRAL
         else:
             self.vent_recommendation = VENT_NOT_RECOMMEND
 
     @callback
+    def _async_presence_changed(self, _event: Event) -> None:
+        """Refresh the automation status. The door only reacts at the next check."""
+        self._notify_update()
+
+    @property
+    def vent_auto_status(self) -> str:
+        """What the automatic ventilation does at the next check, or why not.
+
+        The periodic check acts on this value, so what the diagnostic sensor
+        shows can't differ from what the automation does.
+        """
+        if not self.sw_ventilation_auto:
+            return VENT_AUTO_OFF
+
+        blocked: str | None = None
+        presence = self.hass.states.get(self.presence_entity) if self.presence_entity else None
+        if presence and presence.state not in (STATE_HOME, STATE_ON, "Anwesend"):
+            blocked = VENT_AUTO_NOT_HOME
+        elif not sun_is_up(self.hass):
+            blocked = VENT_AUTO_NIGHT
+
+        if self.is_ventilating:
+            if blocked or self.vent_recommendation == VENT_NOT_RECOMMEND:
+                return VENT_AUTO_CLOSES_NEXT
+            return VENT_AUTO_VENTILATING
+        if blocked:
+            return blocked
+        if self.vent_recommendation != VENT_RECOMMEND:
+            if self.is_raining:
+                return VENT_AUTO_RAINING
+            if self.ah_diff is None:
+                return VENT_AUTO_NO_DATA
+            return VENT_AUTO_NOT_RECOMMENDED
+        if self.door_state != DOOR_CLOSED:
+            return VENT_AUTO_DOOR_NOT_CLOSED
+        return VENT_AUTO_OPENS_NEXT
+
+    @property
+    def vent_auto_details(self) -> dict[str, Any]:
+        """Return the inputs behind ``vent_auto_status``."""
+        presence = self.hass.states.get(self.presence_entity) if self.presence_entity else None
+        return {
+            "recommendation": self.vent_recommendation,
+            "ah_diff": self.ah_diff,
+            "ah_diff_threshold": self.ah_diff_threshold,
+            "indoor_humidity": _safe_float(self.hass, self.indoor_hum_id),
+            "humidity_threshold": self.hum_threshold,
+            "is_raining": self.is_raining,
+            "sun_is_up": sun_is_up(self.hass),
+            "presence_entity": self.presence_entity,
+            "presence_state": presence.state if presence else None,
+            "door_state": self.door_state,
+            "last_check": self.vent_last_check.isoformat() if self.vent_last_check else None,
+            "last_check_status": self.vent_last_check_status,
+            "next_check": self.vent_next_check.isoformat() if self.vent_next_check else None,
+        }
+
+    @callback
     def _async_periodic_vent_check(self, _now) -> None:
         """Periodic re-evaluation with optional auto-control."""
-        self._evaluate_ventilation()
+        if not self._climate_settle_unsub:
+            # Otherwise new values are still arriving: act on the last
+            # complete evaluation instead of a mix of old and new values.
+            self._evaluate_ventilation()
+        status = self.vent_auto_status
+        self.vent_last_check = dt_util.utcnow()
+        self.vent_last_check_status = status
+        self.vent_next_check = self.vent_last_check + timedelta(minutes=self.check_interval)
         self._notify_update()
-        if not self.sw_ventilation_auto:
-            return
-        if self.presence_entity:
-            presence = self.hass.states.get(self.presence_entity)
-            if presence and presence.state not in (STATE_HOME, "home", "Anwesend"):
-                if self.is_ventilating:
-                    self.hass.async_create_task(self.async_close_ventilation())
-                return
-        if not sun_is_up(self.hass):
-            if self.is_ventilating:
-                self.hass.async_create_task(self.async_close_ventilation())
-            return
-        if self.vent_recommendation == VENT_RECOMMEND and not self.is_ventilating and self.door_state == DOOR_CLOSED:
+        _LOGGER.debug("Smart Garage: Auto ventilation check: %s %s", status, self.vent_auto_details)
+        if status == VENT_AUTO_OPENS_NEXT:
             self.hass.async_create_task(self.async_open_ventilation())
-        elif self.vent_recommendation == VENT_NOT_RECOMMEND and self.is_ventilating:
+        elif status == VENT_AUTO_CLOSES_NEXT:
             self.hass.async_create_task(self.async_close_ventilation())
 
     # -- Notifications ----------------------------------------------------------

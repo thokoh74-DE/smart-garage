@@ -215,7 +215,8 @@ Aktiviert oder deaktiviert die Lüftungssteuerung. Wenn aktiviert, erscheint ein
 | **Regensensor** | Binary Sensor (ON = es regnet). Wird kein Sensor ausgewählt, ist die Regen-Automatik deaktiviert. |
 | **Feuchte-Schwelle** | Mindest-Luftfeuchtigkeit (relativ, %) im Innenraum, ab der gelüftet werden darf. Typisch für Garagen: 50–55%. Niedrigerer Wert = häufiger lüften. |
 | **AH-Differenz** | Absolute Feuchte (AH) = tatsächliche Wassermenge in der Luft (g/m³), unabhängig von der Temperatur. Dieser Schwellwert gibt an, um wie viel g/m³ die Innenluft feuchter sein muss als die Außenluft, damit gelüftet wird. Höherer Wert = seltener, aber effektiver. Empfohlen: 3–5 g/m³. Siehe [Wie die Lüftungssteuerung funktioniert](#-wie-die-lüftungssteuerung-funktioniert). |
-| **Öffnungsdauer** | Wie lange der Motor beim Öffnen in die Lüftungsstellung läuft (0,5–10 s, in 0,1-s-Schritten). Standard: 1,0 s. 1,5 s ≈ 7–10 cm Spalt. Bei zu kleinen Werten ignorieren manche Antriebe den Stoppimpuls. |
+| **Öffnungsdauer** | Wie lange der Motor beim Öffnen in die Lüftungsstellung läuft (0,1–10 s, in 0,1-s-Schritten). Standard: 1,0 s. 1,5 s ≈ 7–10 cm Spalt. Unter 0,5 s ignorieren manche Antriebe den Stoppimpuls und das Tor fährt weiter auf. Beim Testen deshalb das Tor beobachten. |
+| **Bis zum Auslösen des unteren Endschalters öffnen** | Standard: aus. Öffnet beim Lüften, bis der untere Endschalter auslöst (das Tor nicht mehr als geschlossen meldet), und stoppt dann sofort. Die Öffnungsdauer wird dabei nicht beachtet. Löst er nicht innerhalb von 5 s aus, wird das Tor gestoppt und eine Meldung gesendet. Ohne unteren Endschalter oder wenn er beim Start nicht verfügbar ist, gilt die Öffnungsdauer. |
 | **Prüfintervall** | Wie oft die Feuchte-Werte geprüft und die Lüftungsempfehlung neu berechnet wird. |
 | **Anwesenheit** | Gruppe, Person oder Sensor. Die automatische Lüftung öffnet nur, wenn jemand zuhause ist. Wird keine Entity ausgewählt, wird die Anwesenheit nicht geprüft. |
 | **Regen-Schließverzögerung** | Minuten Wartezeit, bevor das Tor bei Regen automatisch geschlossen wird. Verhindert, dass ein gerade erst geöffnetes Tor sofort wieder zugeht. 0 = sofort schließen. Empfohlen: 2–5 Min. |
@@ -283,6 +284,7 @@ Homematic-Aktoren kommunizieren per Funk und müssen einen Befehl gelegentlich w
 | Endschalter unten / oben | `binary_sensor` | Spiegelt Hardware-Sensorstatus; Icon-Einfärbung im Dashboard via `state_color` möglich |
 | Erschütterungssensor | `sensor` | Spiegelt Hardware-Sensorstatus |
 | Schaltaktor | `sensor` | Spiegelt Hardware-Sensorstatus |
+| Lüftungsautomatik Status | `sensor` | Bei aktivierter Lüftung mit Klima-Sensoren. Zeigt, was die Automatik tut oder warum sie nicht startet (z.B. „Niemand zuhause“, „Lüften nicht empfohlen“, „Öffnet bei nächster Prüfung“). Die Attribute enthalten Messwerte, Schwellen, den Zustand der Anwesenheits-Entity sowie letzte und nächste Prüfung |
 
 ---
 
@@ -480,6 +482,8 @@ SONST:
     → "Nicht Lüften"
 ```
 
+Neue Werte der Klimasensoren werden 5 Sekunden nach dem ersten Eingang gemeinsam ausgewertet. Damit die Empfehlung bei schwankenden Werten nicht flackert, fällt sie erst zurück, wenn die AH-Differenz um 10 % des Schwellwerts (mindestens 0,2 g/m³) oder die Innenfeuchte um 2 Prozentpunkte unter der jeweiligen Grenze liegt. Fällt ein Klimasensor kurz aus, bleibt sie bis zur nächsten Prüfung bestehen.
+
 ### Wann öffnet das Tor tatsächlich?
 
 Die Empfehlung allein öffnet das Tor **nicht**. **Alle** Bedingungen müssen gleichzeitig erfüllt sein:
@@ -489,7 +493,7 @@ Die Empfehlung allein öffnet das Tor **nicht**. **Alle** Bedingungen müssen gl
 | ✅ Schalter **„Belüftung Automatik"** ist EIN | Nutzer hat automatische Lüftung aktiviert |
 | ✅ Empfehlung ist **„Lüften"** | Berechnung ergab, dass Lüften effektiv ist |
 | ✅ Tor ist **geschlossen** | Kann nicht lüften wenn bereits offen |
-| ✅ Jemand ist **zuhause** | Anwesenheits-Entity zeigt „home" (falls konfiguriert) |
+| ✅ Jemand ist **zuhause** | Anwesenheits-Entity zeigt „home" oder „on" (falls konfiguriert) |
 | ✅ **Sonne ist aufgegangen** | Zwischen Sonnenauf- und -untergang |
 | ✅ Es **regnet nicht** | Regensensor ist OFF (falls konfiguriert) |
 

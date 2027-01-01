@@ -43,6 +43,7 @@ from .const import (
     CONF_TRAVEL_TIME_S,
     CONF_VENTILATION_CHECK_INTERVAL,
     CONF_VENTILATION_OPEN_S,
+    CONF_VENTILATION_UNTIL_OPEN,
     CONF_VIBRATION_SENSOR,
     CONF_WAIT_FOR_PULSE,
     DEFAULT_ACTOR_UNREACHABLE_GRACE_S,
@@ -61,6 +62,7 @@ from .const import (
     DEFAULT_TRAVEL_TIME_S,
     DEFAULT_VENTILATION_CHECK_INTERVAL,
     DEFAULT_VENTILATION_OPEN_S,
+    DEFAULT_VENTILATION_UNTIL_OPEN,
     DEFAULT_WAIT_FOR_PULSE,
     DOMAIN,
     NOTIFY_TYPE_HA_PLUS,
@@ -230,8 +232,11 @@ class SmartGarageConfigFlow(ConfigFlow, domain=DOMAIN):
                     ),
                     vol.Optional(CONF_AH_DIFF_THRESHOLD, default=DEFAULT_AH_DIFF_THRESHOLD): _n(0.5, 15, 0.5, "g/m³"),
                     vol.Optional(CONF_VENTILATION_OPEN_S, default=DEFAULT_VENTILATION_OPEN_S): _n(
-                        0.5, 10, 0.1, "s", "slider"
+                        0.1, 10, 0.1, "s", "slider"
                     ),
+                    vol.Optional(
+                        CONF_VENTILATION_UNTIL_OPEN, default=DEFAULT_VENTILATION_UNTIL_OPEN
+                    ): selector.BooleanSelector(),
                     vol.Optional(CONF_VENTILATION_CHECK_INTERVAL, default=DEFAULT_VENTILATION_CHECK_INTERVAL): _n(
                         5, 60, 5, "min", "slider"
                     ),
@@ -263,6 +268,13 @@ class SmartGarageOptionsFlow(OptionsFlow):
     def _d(self, k, d=None):
         """Get config value with default."""
         return self._data.get(k, d)
+
+    def _update(self, ui, clearable):
+        """Apply the form input. An emptied entity field is missing from it."""
+        for key in clearable:
+            if key not in ui:
+                self._data.pop(key, None)
+        self._data.update(ui)
 
     def _save(self):
         """Save config and create entry."""
@@ -309,7 +321,7 @@ class SmartGarageOptionsFlow(OptionsFlow):
     async def async_step_opt_sensors(self, ui=None):
         """Position sensors."""
         if ui:
-            self._data.update(ui)
+            self._update(ui, (CONF_CLOSED_SENSOR, CONF_OPEN_SENSOR, CONF_VIBRATION_SENSOR, CONF_EXTERNAL_BUTTON))
             return self._save()
         return self.async_show_form(
             step_id="opt_sensors",
@@ -459,6 +471,7 @@ class SmartGarageOptionsFlow(OptionsFlow):
                 CONF_HUMIDITY_THRESHOLD,
                 CONF_AH_DIFF_THRESHOLD,
                 CONF_VENTILATION_OPEN_S,
+                CONF_VENTILATION_UNTIL_OPEN,
                 CONF_VENTILATION_CHECK_INTERVAL,
                 CONF_PRESENCE_ENTITY,
                 CONF_RAIN_CLOSE_DELAY_MIN,
@@ -479,7 +492,17 @@ class SmartGarageOptionsFlow(OptionsFlow):
     async def async_step_opt_vent_sensors(self, ui=None):
         """Ventilation sensor config."""
         if ui:
-            self._data.update(ui)
+            self._update(
+                ui,
+                (
+                    CONF_INDOOR_TEMP_SENSOR,
+                    CONF_INDOOR_HUMIDITY_SENSOR,
+                    CONF_OUTDOOR_TEMP_SENSOR,
+                    CONF_OUTDOOR_HUMIDITY_SENSOR,
+                    CONF_RAIN_SENSOR,
+                    CONF_PRESENCE_ENTITY,
+                ),
+            )
             return self._save()
         return self.async_show_form(
             step_id="opt_vent_sensors",
@@ -510,7 +533,11 @@ class SmartGarageOptionsFlow(OptionsFlow):
                     ): _n(0.5, 15, 0.5, "g/m³"),
                     vol.Optional(
                         CONF_VENTILATION_OPEN_S, default=self._d(CONF_VENTILATION_OPEN_S, DEFAULT_VENTILATION_OPEN_S)
-                    ): _n(0.5, 10, 0.1, "s", "slider"),
+                    ): _n(0.1, 10, 0.1, "s", "slider"),
+                    vol.Optional(
+                        CONF_VENTILATION_UNTIL_OPEN,
+                        default=self._d(CONF_VENTILATION_UNTIL_OPEN, DEFAULT_VENTILATION_UNTIL_OPEN),
+                    ): selector.BooleanSelector(),
                     vol.Optional(
                         CONF_VENTILATION_CHECK_INTERVAL,
                         default=self._d(CONF_VENTILATION_CHECK_INTERVAL, DEFAULT_VENTILATION_CHECK_INTERVAL),

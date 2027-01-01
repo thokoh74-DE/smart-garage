@@ -34,6 +34,7 @@ CONF_RAIN_SENSOR = "rain_sensor"
 CONF_HUMIDITY_THRESHOLD = "humidity_threshold"
 CONF_AH_DIFF_THRESHOLD = "ah_diff_threshold"
 CONF_VENTILATION_OPEN_S = "ventilation_open_s"
+CONF_VENTILATION_UNTIL_OPEN = "ventilation_until_open"
 CONF_VENTILATION_CHECK_INTERVAL = "ventilation_check_interval"
 CONF_PRESENCE_ENTITY = "presence_entity"
 CONF_RAIN_CLOSE_DELAY_MIN = "rain_close_delay_min"
@@ -49,6 +50,12 @@ DEFAULT_SAFETY_CLOSE_DELAY_S = 10
 DEFAULT_HUMIDITY_THRESHOLD = 55
 DEFAULT_AH_DIFF_THRESHOLD = 5.0
 DEFAULT_VENTILATION_OPEN_S = 1.0
+DEFAULT_VENTILATION_UNTIL_OPEN = False
+# When opening until the closed sensor reports open, stop at the latest this
+# long after the start pulse. Always keep the minimum pause after the start
+# pulse so the drive sees two separate pulses.
+VENTILATION_SENSOR_TIMEOUT_S = 5
+VENTILATION_MIN_GAP_S = 0.1
 DEFAULT_VENTILATION_CHECK_INTERVAL = 15
 DEFAULT_RAIN_CLOSE_DELAY_MIN = 4
 NOTIFY_TYPE_NONE = "none"
@@ -73,6 +80,38 @@ DOOR_VENTILATING = "ventilating"
 VENT_RECOMMEND = "recommend"
 VENT_NEUTRAL = "neutral"
 VENT_NOT_RECOMMEND = "not_recommend"
+# How far a value must drop below its threshold before the recommendation
+# falls back (share of the AH threshold, at least MIN g/m3, and % humidity)
+VENT_AH_HYSTERESIS_RATIO = 0.1
+VENT_AH_HYSTERESIS_MIN = 0.2
+VENT_HUMIDITY_HYSTERESIS = 2
+# Temperature and humidity arrive as separate updates. Wait this long after
+# the first one, so they are not evaluated as a mix of old and new values.
+VENT_CLIMATE_SETTLE_S = 5
+
+# What the automatic ventilation is doing, or why it isn't doing anything
+VENT_AUTO_OFF = "off"
+VENT_AUTO_NOT_HOME = "not_home"
+VENT_AUTO_NIGHT = "night"
+VENT_AUTO_NO_DATA = "no_data"
+VENT_AUTO_RAINING = "raining"
+VENT_AUTO_NOT_RECOMMENDED = "not_recommended"
+VENT_AUTO_DOOR_NOT_CLOSED = "door_not_closed"
+VENT_AUTO_OPENS_NEXT = "opens_at_next_check"
+VENT_AUTO_VENTILATING = "ventilating"
+VENT_AUTO_CLOSES_NEXT = "closes_at_next_check"
+VENT_AUTO_STATES = [
+    VENT_AUTO_OFF,
+    VENT_AUTO_NOT_HOME,
+    VENT_AUTO_NIGHT,
+    VENT_AUTO_NO_DATA,
+    VENT_AUTO_RAINING,
+    VENT_AUTO_NOT_RECOMMENDED,
+    VENT_AUTO_DOOR_NOT_CLOSED,
+    VENT_AUTO_OPENS_NEXT,
+    VENT_AUTO_VENTILATING,
+    VENT_AUTO_CLOSES_NEXT,
+]
 
 EVENT_NOTIFICATION = f"{DOMAIN}_notification"
 PLATFORMS = ["cover", "sensor", "switch", "binary_sensor"]

@@ -215,7 +215,8 @@ Enable or disable the ventilation feature. When enabled, a fifth step appears fo
 | **Rain Sensor** | Binary sensor (ON = raining). If not set, rain auto-close is disabled. |
 | **Humidity Threshold** | Minimum indoor relative humidity (%) before ventilation is allowed. Typical for garages: 50–55%. Lower values trigger ventilation more often. |
 | **AH Diff Threshold** | Absolute Humidity difference in g/m³. The indoor air must be this much more humid than outdoor for ventilation to trigger. Higher = less frequent but more effective. Recommended: 3–5 g/m³. See [How Ventilation Works](#-how-ventilation-works). |
-| **Ventilation Opening** | How long the motor runs when opening to ventilation position (0.5–10 s, in 0.1 s steps). Default: 1.0 s. 1.5 s ≈ 7–10 cm gap. If the value is too small, some door drives ignore the stop pulse. |
+| **Ventilation Opening** | How long the motor runs when opening to ventilation position (0.1–10 s, in 0.1 s steps). Default: 1.0 s. 1.5 s ≈ 7–10 cm gap. Below 0.5 s some door drives ignore the stop pulse and the door keeps opening, so stay nearby and watch the door when testing. |
+| **Open until the closed limit switch triggers** | Default: off. When ventilating, opens until the closed limit switch triggers (no longer reports the door as closed), then stops immediately. The opening duration is ignored. If it does not trigger within 5s, the door is stopped and a notification is sent. Without a closed limit switch, or if it is unavailable at the start, the opening duration applies. |
 | **Check Interval** | How often humidity values are checked and the ventilation recommendation is recalculated. |
 | **Presence Entity** | Group, person, or sensor. Ventilation only opens when someone is home. If not set, presence is not checked. |
 | **Rain Close Delay** | Minutes to wait before closing the door when rain is detected. Prevents a just-opened door from closing immediately. 0 = close immediately. Recommended: 2–5 min. |
@@ -286,6 +287,7 @@ Homematic actors communicate over RF and occasionally need to retry a command be
 | Limit Switch Top | `binary_sensor` | Mirrors hardware sensor state; colors in dashboards via `state_color` |
 | Vibration Sensor | `sensor` | Mirrors hardware sensor state |
 | Control Switch | `sensor` | Mirrors hardware sensor state |
+| Ventilation Auto Status | `sensor` | When ventilation and climate sensors are configured. Shows what the automation is doing or why it does not start (e.g. "Nobody home", "Ventilation not recommended", "Opens at next check"). The attributes contain measurements, thresholds, the state of the presence entity and the last and next check |
 
 ---
 
@@ -483,6 +485,8 @@ ELSE:
     → "Do Not Ventilate"
 ```
 
+New climate sensor values are evaluated together 5 seconds after the first one arrives. To keep the recommendation from flickering when values fluctuate, it only falls back once the AH difference is 10% of the threshold (at least 0.2 g/m³) or the indoor humidity is 2 percentage points below the respective limit. If a climate sensor drops out briefly, it is kept until the next check.
+
 ### When Does the Door Actually Open?
 
 The recommendation alone does **not** open the door. **All** of these conditions must be true simultaneously:
@@ -492,7 +496,7 @@ The recommendation alone does **not** open the door. **All** of these conditions
 | ✅ **Ventilation Auto** switch is ON | User has enabled automatic ventilation |
 | ✅ Recommendation is **"Ventilate"** | Calculation determined ventilation is effective |
 | ✅ Door is **closed** | Can't ventilate if already open |
-| ✅ Someone is **home** | Presence entity shows "home" (if configured) |
+| ✅ Someone is **home** | Presence entity shows "home" or "on" (if configured) |
 | ✅ **Sun is up** | Between sunrise and sunset |
 | ✅ It is **not raining** | Rain sensor is OFF (if configured) |
 
