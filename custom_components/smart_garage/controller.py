@@ -225,6 +225,11 @@ class SmartGarageController:
         self._command_seq: int = 0
         self._move_start_position: int = 0
         self._explicit_full_open: bool = False
+        # True from the start of a ventilation opening until the closed
+        # sensor has reported "not closed" or the door is driven down again.
+        # With a small gap the sensor may never leave its active range, so
+        # until then an active closed sensor does not mean "door closed".
+        self._vent_gap_unconfirmed: bool = False
 
         # Ventilation
         self.ah_indoor: float | None = None
@@ -411,6 +416,7 @@ class SmartGarageController:
         old = self.door_state
         self._sync_state = state
         self._pulse_count = 0
+        self._vent_gap_unconfirmed = False
         self.position = position
         self._move_start = None
         if state == DOOR_CLOSED:
@@ -431,6 +437,9 @@ class SmartGarageController:
             self._sync_state,
             new_state,
         )
+        if new_state == DOOR_CLOSING:
+            # Heading down: an active closed sensor is meaningful again.
+            self._vent_gap_unconfirmed = False
         if new_state in (DOOR_OPENING, DOOR_CLOSING):
             # Capture the position we are moving FROM, so a brief
             # multi-pulse reversal doesn't reset the baseline to 0/100.
@@ -768,10 +777,12 @@ class SmartGarageController:
             return
         self.last_command = "ventilate"
         _LOGGER.info("Smart Garage: Ventilation open (%.1fs)", self.vent_open_s)
+        self._vent_gap_unconfirmed = True
         await self._do_pulse()
         if self.door_state == DOOR_CLOSED:
             # The opening pulse never reached the actor. Sending the second
             # one now would start the door instead of stopping it.
+            self._vent_gap_unconfirmed = False
             return
         await asyncio.sleep(self.vent_open_s)
         # The ventilation gap IS the intended delay between these two
@@ -885,7 +896,11 @@ class SmartGarageController:
         if eid == self.closed_sensor:
             if new.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
                 return
-            if self._sensor_active(eid, self.closed_invert):
+            if not self._sensor_active(eid, self.closed_invert):
+                self._vent_gap_unconfirmed = False
+            elif self._vent_gap_unconfirmed:
+                _LOGGER.debug("Smart Garage: Closed sensor still active in ventilation gap - ignored")
+            else:
                 self._do_sync(DOOR_CLOSED, 0)
                 self._cancel_travel_timer()
                 self._notify_update()
@@ -925,7 +940,8 @@ class SmartGarageController:
                 self._schedule_vibration_safety()
             if not is_on and was_on:
                 if self.closed_sensor and self._sensor_active(self.closed_sensor, self.closed_invert):
-                    self._do_sync(DOOR_CLOSED, 0)
+                    if not self._vent_gap_unconfirmed:
+                        self._do_sync(DOOR_CLOSED, 0)
                 elif self.open_sensor and self._sensor_active(self.open_sensor, self.open_invert):
                     if not (self.is_ventilating and self.safety_enabled):
                         self._do_sync(DOOR_OPEN, 100)
