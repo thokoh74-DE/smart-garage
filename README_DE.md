@@ -481,7 +481,7 @@ SONST:
     → "Nicht Lüften"
 ```
 
-Damit die Empfehlung bei schwankenden Werten nicht flackert, fällt sie erst zurück, wenn die AH-Differenz um 10 % des Schwellwerts (mindestens 0,2 g/m³) oder die Innenfeuchte um 2 Prozentpunkte unter der jeweiligen Grenze liegt. Fällt ein Klimasensor kurz aus, bleibt sie bis zur nächsten Prüfung bestehen.
+Neue Werte der Klimasensoren werden 5 Sekunden nach dem ersten Eingang gemeinsam ausgewertet. Damit die Empfehlung bei schwankenden Werten nicht flackert, fällt sie erst zurück, wenn die AH-Differenz um 10 % des Schwellwerts (mindestens 0,2 g/m³) oder die Innenfeuchte um 2 Prozentpunkte unter der jeweiligen Grenze liegt. Fällt ein Klimasensor kurz aus, bleibt sie bis zur nächsten Prüfung bestehen.
 
 ### Wann öffnet das Tor tatsächlich?
 

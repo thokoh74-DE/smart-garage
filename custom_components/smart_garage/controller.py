@@ -94,6 +94,7 @@ from .const import (
     NOTIFY_TYPE_NOTIFY,
     VENT_AH_HYSTERESIS_MIN,
     VENT_AH_HYSTERESIS_RATIO,
+    VENT_CLIMATE_SETTLE_S,
     VENT_HUMIDITY_HYSTERESIS,
     VENT_NEUTRAL,
     VENT_NOT_RECOMMEND,
@@ -267,6 +268,7 @@ class SmartGarageController:
         self._travel_unsub = None
         self._rain_close_unsub = None
         self._safety_close_unsub = None
+        self._climate_settle_unsub = None
         self._update_callbacks: list = []
 
     # -- Device info ------------------------------------------------
@@ -394,6 +396,7 @@ class SmartGarageController:
             self._rain_close_unsub,
             self._safety_close_unsub,
             self._actor_unreachable_unsub,
+            self._climate_settle_unsub,
         ):
             if handle:
                 handle()
@@ -401,6 +404,7 @@ class SmartGarageController:
         self._rain_close_unsub = None
         self._safety_close_unsub = None
         self._actor_unreachable_unsub = None
+        self._climate_settle_unsub = None
 
     # -- Sensor helpers -------------------------------------------------
 
@@ -1040,8 +1044,7 @@ class SmartGarageController:
             self.outdoor_temp_id,
             self.outdoor_hum_id,
         ):
-            self._evaluate_ventilation(keep_on_missing=True)
-            self._notify_update()
+            self._schedule_climate_evaluation()
 
     @callback
     def _async_external_button(self, event: Event) -> None:
@@ -1170,6 +1173,23 @@ class SmartGarageController:
 
     # -- Ventilation ----------------------------------------------------------
 
+    def _schedule_climate_evaluation(self) -> None:
+        """Evaluate shortly after a climate update, once all values are in.
+
+        The window starts with the first update and isn't extended by later
+        ones, so a chatty sensor can't postpone the evaluation forever.
+        """
+        if self._climate_settle_unsub:
+            return
+
+        @callback
+        def _settled(_now):
+            self._climate_settle_unsub = None
+            self._evaluate_ventilation(keep_on_missing=True)
+            self._notify_update()
+
+        self._climate_settle_unsub = async_call_later(self.hass, VENT_CLIMATE_SETTLE_S, _settled)
+
     def _evaluate_ventilation(self, *, keep_on_missing: bool = False) -> None:
         """Recalculate absolute humidity, dew point, and recommendation.
 
@@ -1244,7 +1264,10 @@ class SmartGarageController:
     @callback
     def _async_periodic_vent_check(self, _now) -> None:
         """Periodic re-evaluation with optional auto-control."""
-        self._evaluate_ventilation()
+        if not self._climate_settle_unsub:
+            # Otherwise new values are still arriving: act on the last
+            # complete evaluation instead of a mix of old and new values.
+            self._evaluate_ventilation()
         self._notify_update()
         if not self.sw_ventilation_auto:
             return

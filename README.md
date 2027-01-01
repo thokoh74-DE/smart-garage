@@ -484,7 +484,7 @@ ELSE:
     → "Do Not Ventilate"
 ```
 
-To keep the recommendation from flickering when values fluctuate, it only falls back once the AH difference is 10% of the threshold (at least 0.2 g/m³) or the indoor humidity is 2 percentage points below the respective limit. If a climate sensor drops out briefly, it is kept until the next check.
+New climate sensor values are evaluated together 5 seconds after the first one arrives. To keep the recommendation from flickering when values fluctuate, it only falls back once the AH difference is 10% of the threshold (at least 0.2 g/m³) or the indoor humidity is 2 percentage points below the respective limit. If a climate sensor drops out briefly, it is kept until the next check.
 
 ### When Does the Door Actually Open?
 

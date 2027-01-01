@@ -85,6 +85,9 @@ VENT_NOT_RECOMMEND = "not_recommend"
 VENT_AH_HYSTERESIS_RATIO = 0.1
 VENT_AH_HYSTERESIS_MIN = 0.2
 VENT_HUMIDITY_HYSTERESIS = 2
+# Temperature and humidity arrive as separate updates. Wait this long after
+# the first one, so they are not evaluated as a mix of old and new values.
+VENT_CLIMATE_SETTLE_S = 5
 
 EVENT_NOTIFICATION = f"{DOMAIN}_notification"
 PLATFORMS = ["cover", "sensor", "switch", "binary_sensor"]
