@@ -53,7 +53,7 @@
           "humidity_threshold": "Humidity Threshold",
           "ah_diff_threshold": "AH Diff Threshold",
           "ventilation_open_s": "Ventilation Opening",
-          "ventilation_until_open": "Open at least until the closed limit switch triggers",
+          "ventilation_until_open": "Open until the closed limit switch triggers",
           "ventilation_check_interval": "Check Interval",
           "presence_entity": "Presence Entity",
           "rain_close_delay_min": "Rain Close Delay"
@@ -138,7 +138,7 @@
           "humidity_threshold": "Feuchte-Schwelle",
           "ah_diff_threshold": "AH-Differenz",
           "ventilation_open_s": "Öffnungsdauer",
-          "ventilation_until_open": "Open at least until the closed limit switch triggers",
+          "ventilation_until_open": "Open until the closed limit switch triggers",
           "ventilation_check_interval": "Prüfintervall",
           "presence_entity": "Anwesenheit",
           "rain_close_delay_min": "Regen-Verzögerung"

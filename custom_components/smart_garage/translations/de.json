@@ -56,7 +56,7 @@
           "humidity_threshold": "Feuchte-Schwelle",
           "ah_diff_threshold": "AH-Differenz",
           "ventilation_open_s": "Öffnungsdauer",
-          "ventilation_until_open": "Mindestens bis zum Auslösen des unteren Endschalters öffnen",
+          "ventilation_until_open": "Bis zum Auslösen des unteren Endschalters öffnen",
           "ventilation_check_interval": "Prüfintervall",
           "presence_entity": "Anwesenheit",
           "rain_close_delay_min": "Regen-Schließverzögerung"
@@ -141,7 +141,7 @@
           "humidity_threshold": "Feuchte-Schwelle",
           "ah_diff_threshold": "AH-Differenz",
           "ventilation_open_s": "Öffnungsdauer",
-          "ventilation_until_open": "Mindestens bis zum Auslösen des unteren Endschalters öffnen",
+          "ventilation_until_open": "Bis zum Auslösen des unteren Endschalters öffnen",
           "ventilation_check_interval": "Prüfintervall",
           "presence_entity": "Anwesenheit",
           "rain_close_delay_min": "Regen-Verzögerung"
