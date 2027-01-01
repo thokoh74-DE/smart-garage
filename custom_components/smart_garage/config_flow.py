@@ -43,6 +43,7 @@ from .const import (
     CONF_TRAVEL_TIME_S,
     CONF_VENTILATION_CHECK_INTERVAL,
     CONF_VENTILATION_OPEN_S,
+    CONF_VENTILATION_UNTIL_OPEN,
     CONF_VIBRATION_SENSOR,
     CONF_WAIT_FOR_PULSE,
     DEFAULT_ACTOR_UNREACHABLE_GRACE_S,
@@ -61,6 +62,7 @@ from .const import (
     DEFAULT_TRAVEL_TIME_S,
     DEFAULT_VENTILATION_CHECK_INTERVAL,
     DEFAULT_VENTILATION_OPEN_S,
+    DEFAULT_VENTILATION_UNTIL_OPEN,
     DEFAULT_WAIT_FOR_PULSE,
     DOMAIN,
     NOTIFY_TYPE_HA_PLUS,
@@ -232,6 +234,9 @@ class SmartGarageConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Optional(CONF_VENTILATION_OPEN_S, default=DEFAULT_VENTILATION_OPEN_S): _n(
                         0.1, 10, 0.1, "s", "slider"
                     ),
+                    vol.Optional(
+                        CONF_VENTILATION_UNTIL_OPEN, default=DEFAULT_VENTILATION_UNTIL_OPEN
+                    ): selector.BooleanSelector(),
                     vol.Optional(CONF_VENTILATION_CHECK_INTERVAL, default=DEFAULT_VENTILATION_CHECK_INTERVAL): _n(
                         5, 60, 5, "min", "slider"
                     ),
@@ -459,6 +464,7 @@ class SmartGarageOptionsFlow(OptionsFlow):
                 CONF_HUMIDITY_THRESHOLD,
                 CONF_AH_DIFF_THRESHOLD,
                 CONF_VENTILATION_OPEN_S,
+                CONF_VENTILATION_UNTIL_OPEN,
                 CONF_VENTILATION_CHECK_INTERVAL,
                 CONF_PRESENCE_ENTITY,
                 CONF_RAIN_CLOSE_DELAY_MIN,
@@ -511,6 +517,10 @@ class SmartGarageOptionsFlow(OptionsFlow):
                     vol.Optional(
                         CONF_VENTILATION_OPEN_S, default=self._d(CONF_VENTILATION_OPEN_S, DEFAULT_VENTILATION_OPEN_S)
                     ): _n(0.1, 10, 0.1, "s", "slider"),
+                    vol.Optional(
+                        CONF_VENTILATION_UNTIL_OPEN,
+                        default=self._d(CONF_VENTILATION_UNTIL_OPEN, DEFAULT_VENTILATION_UNTIL_OPEN),
+                    ): selector.BooleanSelector(),
                     vol.Optional(
                         CONF_VENTILATION_CHECK_INTERVAL,
                         default=self._d(CONF_VENTILATION_CHECK_INTERVAL, DEFAULT_VENTILATION_CHECK_INTERVAL),

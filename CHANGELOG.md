@@ -2,12 +2,17 @@
 
 ## [Unreleased]
 
+### Added / Hinzugefügt
+
+- 🌬️ **Ventilation controlled by the closed limit switch** – New setting in the ventilation options, default off. When on, the door opens until the closed limit switch no longer reports it as closed, then stops, regardless of the opening duration. If the switch does not report within 5s, the door is stopped and a notification is sent. Stop and close commands end the opening immediately. / **Lüftung nach unterem Endschalter** – Neue Einstellung in den Lüftungsoptionen, Standard aus. Eingeschaltet öffnet das Tor so weit, bis der untere Endschalter es nicht mehr als geschlossen meldet, und stoppt dann, unabhängig von der Öffnungsdauer. Meldet der Endschalter nicht innerhalb von 5s, wird das Tor gestoppt und eine Meldung gesendet. Stopp- und Schließbefehle beenden das Öffnen sofort.
+
 ### Changed / Geändert
 
 - 🎚️ **Smaller ventilation opening possible** – The opening duration can now be set from 0.1s (previously 0.5s), requested in #8. Below 0.5s some door drives ignore the stop pulse and the door keeps opening, so watch the door when testing. The default stays 1s. / **Kleinere Lüftungsöffnung möglich** – Die Öffnungsdauer ist jetzt ab 0,1s einstellbar (bisher 0,5s), gewünscht in #8. Unter 0,5s ignorieren manche Antriebe den Stoppimpuls und das Tor fährt weiter auf, beim Testen deshalb das Tor beobachten. Der Standard bleibt 1s.
 
 ### Fixed / Behoben
 
+- 🛡️ **No extra pulse if the door was already stopped while ventilating** – If the door was stopped with the wall button or reached fully open during the ventilation opening, the following stop pulse could start it again. It is now skipped. / **Kein zusätzlicher Impuls, wenn das Tor beim Lüften schon gestoppt wurde** – Wurde das Tor während des Lüftungsöffnens per Wandtaster gestoppt oder war es ganz offen, konnte der folgende Stoppimpuls es wieder starten. Er entfällt jetzt.
 - 🐛 **Ventilation ended by itself with a small gap** – If the gap was so small that the closed sensor kept reporting closed, the end of the vibration or a repeated sensor report set the door to closed. "Ventilation active" went off and the automation could send pulses again at the next check. The closed sensor now only counts again once it has reported open or the door is driven down. / **Belüftung endete bei kleinem Spalt von selbst** – War der Spalt so klein, dass der Zu-Sensor weiter „geschlossen" meldete, setzte das Ende der Vibration oder eine erneute Sensormeldung das Tor auf geschlossen. „Belüftung aktiv" ging aus, und die Automatik konnte bei der nächsten Prüfung erneut Impulse senden. Der Zu-Sensor zählt jetzt erst wieder, wenn er „offen" gemeldet hat oder das Tor zugefahren wird.
 
 ## [1.0.9] - 2026-12-31

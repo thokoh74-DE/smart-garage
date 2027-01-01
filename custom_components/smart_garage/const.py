@@ -34,6 +34,7 @@ CONF_RAIN_SENSOR = "rain_sensor"
 CONF_HUMIDITY_THRESHOLD = "humidity_threshold"
 CONF_AH_DIFF_THRESHOLD = "ah_diff_threshold"
 CONF_VENTILATION_OPEN_S = "ventilation_open_s"
+CONF_VENTILATION_UNTIL_OPEN = "ventilation_until_open"
 CONF_VENTILATION_CHECK_INTERVAL = "ventilation_check_interval"
 CONF_PRESENCE_ENTITY = "presence_entity"
 CONF_RAIN_CLOSE_DELAY_MIN = "rain_close_delay_min"
@@ -49,6 +50,11 @@ DEFAULT_SAFETY_CLOSE_DELAY_S = 10
 DEFAULT_HUMIDITY_THRESHOLD = 55
 DEFAULT_AH_DIFF_THRESHOLD = 5.0
 DEFAULT_VENTILATION_OPEN_S = 1.0
+DEFAULT_VENTILATION_UNTIL_OPEN = False
+# Sensor-controlled ventilation: stop at the latest after this time, and keep
+# at least this pause after the start pulse so the drive sees two pulses.
+VENTILATION_SENSOR_TIMEOUT_S = 5
+VENTILATION_MIN_GAP_S = 0.1
 DEFAULT_VENTILATION_CHECK_INTERVAL = 15
 DEFAULT_RAIN_CLOSE_DELAY_MIN = 4
 NOTIFY_TYPE_NONE = "none"
