@@ -4,7 +4,7 @@
 
 ### Added / Hinzugefügt
 
-- 🌬️ **Open at least to the closed limit switch when ventilating** – New setting in the ventilation options, default off. If the closed limit switch still reports the door as closed after the opening duration, the door keeps opening until it reports open, at most 5s longer. If it still does not report, the door is stopped and a notification is sent. Stop and close commands now end a ventilation opening immediately. / **Beim Lüften mindestens bis zum unteren Endschalter öffnen** – Neue Einstellung in den Lüftungsoptionen, Standard aus. Meldet der untere Endschalter das Tor nach der Öffnungsdauer noch als geschlossen, öffnet es weiter, bis er „offen" meldet, höchstens 5s länger. Meldet er auch dann nicht, wird das Tor gestoppt und eine Meldung gesendet. Stopp- und Schließbefehle beenden das Lüftungsöffnen jetzt sofort.
+- 🌬️ **Open at least until the closed limit switch triggers** – New setting in the ventilation options, default off. When on, the door opens for ventilation until the closed limit switch no longer reports it as closed, then stops immediately, regardless of the opening duration. If the switch does not trigger within 5s, the door is stopped and a notification is sent. Stop and close commands now end a ventilation opening immediately. / **Mindestens bis zum Auslösen des unteren Endschalters öffnen** – Neue Einstellung in den Lüftungsoptionen, Standard aus. Eingeschaltet öffnet das Tor beim Lüften, bis der untere Endschalter es nicht mehr als geschlossen meldet, und stoppt dann sofort, unabhängig von der Öffnungsdauer. Löst er nicht innerhalb von 5s aus, wird das Tor gestoppt und eine Meldung gesendet. Stopp- und Schließbefehle beenden das Lüftungsöffnen jetzt sofort.
 
 ### Changed / Geändert
 

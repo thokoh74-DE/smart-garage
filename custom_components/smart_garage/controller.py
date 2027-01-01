@@ -786,34 +786,27 @@ class SmartGarageController:
         self._vent_abort.set()
         self._vent_sensor_event.set()
 
-    def _closed_sensor_reports_open(self) -> bool:
-        """Return True if the closed sensor is available and reports "not closed"."""
-        state = self.hass.states.get(self.closed_sensor) if self.closed_sensor else None
-        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-            return False
-        return not self._sensor_active(self.closed_sensor, self.closed_invert)
-
     async def _wait_ventilation_gap(self, by_sensor: bool) -> None:
         """Wait between the start pulse and the stop pulse.
 
-        Lasts for the opening duration. With ``by_sensor`` it is extended
-        until the closed sensor reports open, at most by the timeout. A stop
-        or close command ends it early.
+        Normally lasts for the opening duration. With ``by_sensor`` the
+        opening duration is ignored and the wait ends as soon as the closed
+        sensor reports open, at the latest after the timeout. A stop or close
+        command ends either wait early.
         """
         # Without a short pause the drive would see one long pulse.
         await asyncio.sleep(VENTILATION_MIN_GAP_S)
-        with contextlib.suppress(TimeoutError):
-            async with asyncio.timeout(max(self.vent_open_s - VENTILATION_MIN_GAP_S, 0)):
-                await self._vent_abort.wait()
-        if self._vent_abort.is_set() or not by_sensor or self._closed_sensor_reports_open():
+        if not by_sensor:
+            with contextlib.suppress(TimeoutError):
+                async with asyncio.timeout(max(self.vent_open_s - VENTILATION_MIN_GAP_S, 0)):
+                    await self._vent_abort.wait()
             return
-        self._vent_sensor_event.clear()
         try:
-            async with asyncio.timeout(VENTILATION_SENSOR_TIMEOUT_S):
+            async with asyncio.timeout(VENTILATION_SENSOR_TIMEOUT_S - VENTILATION_MIN_GAP_S):
                 await self._vent_sensor_event.wait()
         except TimeoutError:
             _LOGGER.warning(
-                "Smart Garage: closed sensor did not report open within %ss after the opening duration - stopping.",
+                "Smart Garage: closed sensor did not report open within %ss after the start pulse - stopping.",
                 VENTILATION_SENSOR_TIMEOUT_S,
             )
             self._fire_notification(
@@ -846,9 +839,13 @@ class SmartGarageController:
         by_sensor = bool(
             self.vent_until_open and self.closed_sensor and self._sensor_active(self.closed_sensor, self.closed_invert)
         )
-        _LOGGER.info("Smart Garage: Ventilation open (%.1fs, until sensor open: %s)", self.vent_open_s, by_sensor)
+        if by_sensor:
+            _LOGGER.info("Smart Garage: Ventilation open (until the closed sensor reports open)")
+        else:
+            _LOGGER.info("Smart Garage: Ventilation open (%.1fs)", self.vent_open_s)
         self._vent_gap_unconfirmed = True
         self._vent_abort.clear()
+        self._vent_sensor_event.clear()
         self._vent_opening = True
         try:
             await self._do_pulse()
