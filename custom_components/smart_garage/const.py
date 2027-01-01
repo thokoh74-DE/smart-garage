@@ -51,8 +51,9 @@ DEFAULT_HUMIDITY_THRESHOLD = 55
 DEFAULT_AH_DIFF_THRESHOLD = 5.0
 DEFAULT_VENTILATION_OPEN_S = 1.0
 DEFAULT_VENTILATION_UNTIL_OPEN = False
-# Sensor-controlled ventilation: stop at the latest after this time, and keep
-# at least this pause after the start pulse so the drive sees two pulses.
+# If the closed sensor still reports closed after the opening duration, keep
+# opening for at most this long. Always keep the minimum pause after the start
+# pulse so the drive sees two separate pulses.
 VENTILATION_SENSOR_TIMEOUT_S = 5
 VENTILATION_MIN_GAP_S = 0.1
 DEFAULT_VENTILATION_CHECK_INTERVAL = 15

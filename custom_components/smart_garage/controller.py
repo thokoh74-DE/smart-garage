@@ -238,9 +238,11 @@ class SmartGarageController:
         # With a small gap the sensor may never leave its active range, so
         # until then an active closed sensor does not mean "door closed".
         self._vent_gap_unconfirmed: bool = False
-        # Set while a sensor-controlled ventilation opening waits for the
-        # closed sensor; setting the event ends the wait immediately.
-        self._vent_stop_event: asyncio.Event | None = None
+        # True from the start pulse to the stop pulse of a ventilation opening.
+        # A bouncing closed sensor must not sync to CLOSED while the door moves.
+        self._vent_opening: bool = False
+        self._vent_abort = asyncio.Event()
+        self._vent_sensor_event = asyncio.Event()
 
         # Ventilation
         self.ah_indoor: float | None = None
@@ -776,9 +778,9 @@ class SmartGarageController:
         self._cancel_travel_timer()
 
     def _end_vent_wait(self) -> None:
-        """End a running sensor-controlled ventilation opening right away."""
-        if self._vent_stop_event:
-            self._vent_stop_event.set()
+        """Stop a running ventilation opening right away."""
+        self._vent_abort.set()
+        self._vent_sensor_event.set()
 
     def _closed_sensor_reports_open(self) -> bool:
         """Return True if the closed sensor is available and reports "not closed"."""
@@ -787,21 +789,27 @@ class SmartGarageController:
             return False
         return not self._sensor_active(self.closed_sensor, self.closed_invert)
 
-    async def _wait_until_sensor_open(self, event: asyncio.Event) -> None:
-        """Wait until the closed sensor reports open, at most the timeout.
+    async def _wait_ventilation_gap(self, by_sensor: bool) -> None:
+        """Wait between the start pulse and the stop pulse.
 
-        The drive needs a short pause after the start pulse, otherwise it
-        would see the stop pulse as part of one long pulse.
+        Lasts for the opening duration. With ``by_sensor`` it is extended
+        until the closed sensor reports open, at most by the timeout. A stop
+        or close command ends it early.
         """
+        # Without a short pause the drive would see one long pulse.
         await asyncio.sleep(VENTILATION_MIN_GAP_S)
-        if self._closed_sensor_reports_open():
+        with contextlib.suppress(TimeoutError):
+            async with asyncio.timeout(max(self.vent_open_s - VENTILATION_MIN_GAP_S, 0)):
+                await self._vent_abort.wait()
+        if self._vent_abort.is_set() or not by_sensor or self._closed_sensor_reports_open():
             return
+        self._vent_sensor_event.clear()
         try:
             async with asyncio.timeout(VENTILATION_SENSOR_TIMEOUT_S):
-                await event.wait()
+                await self._vent_sensor_event.wait()
         except TimeoutError:
             _LOGGER.warning(
-                "Smart Garage: closed sensor did not report open within %ss while opening for ventilation - stopping.",
+                "Smart Garage: closed sensor did not report open within %ss after the opening duration - stopping.",
                 VENTILATION_SENSOR_TIMEOUT_S,
             )
             self._fire_notification(
@@ -829,41 +837,34 @@ class SmartGarageController:
         if self.door_state != DOOR_CLOSED:
             return
         self.last_command = "ventilate"
-        # Sensor-controlled only if the sensor currently confirms "closed".
-        # If it is missing or unavailable, its change could never be seen.
+        # Only wait for the sensor if it currently confirms "closed". If it is
+        # missing or unavailable, its change could never be seen.
         by_sensor = bool(
             self.vent_until_open and self.closed_sensor and self._sensor_active(self.closed_sensor, self.closed_invert)
         )
-        if by_sensor:
-            _LOGGER.info("Smart Garage: Ventilation open (until closed sensor reports open)")
-        else:
-            _LOGGER.info("Smart Garage: Ventilation open (%.1fs)", self.vent_open_s)
+        _LOGGER.info("Smart Garage: Ventilation open (%.1fs, until sensor open: %s)", self.vent_open_s, by_sensor)
         self._vent_gap_unconfirmed = True
-        event = asyncio.Event()
-        if by_sensor:
-            self._vent_stop_event = event
+        self._vent_abort.clear()
+        self._vent_opening = True
         try:
             await self._do_pulse()
-            if by_sensor and self.door_state == DOOR_OPENING:
-                await self._wait_until_sensor_open(event)
+            if self.door_state == DOOR_CLOSED:
+                # The opening pulse never reached the actor. Sending the second
+                # one now would start the door instead of stopping it.
+                self._vent_gap_unconfirmed = False
+                return
+            await self._wait_ventilation_gap(by_sensor)
+            if self.door_state != DOOR_OPENING:
+                # Stopped by the wall button or confirmed fully open meanwhile.
+                # Another pulse would start the door instead of stopping it.
+                return
+            # The ventilation gap IS the intended delay between these two
+            # pulses. Override _last_pulse_time so the gap enforcement in
+            # _do_pulse doesn't add extra waiting on top of it.
+            self._last_pulse_time = dt_util.utcnow() - timedelta(seconds=self.pulse_delay)
+            await self._do_pulse()
         finally:
-            self._vent_stop_event = None
-        if self.door_state == DOOR_CLOSED:
-            # The opening pulse never reached the actor. Sending the second
-            # one now would start the door instead of stopping it.
-            self._vent_gap_unconfirmed = False
-            return
-        if not by_sensor:
-            await asyncio.sleep(self.vent_open_s)
-        if self.door_state != DOOR_OPENING:
-            # Stopped by the wall button or confirmed fully open meanwhile.
-            # Another pulse would start the door instead of stopping it.
-            return
-        # The ventilation gap IS the intended delay between these two
-        # pulses. Override _last_pulse_time so the gap enforcement in
-        # _do_pulse doesn't add extra waiting on top of it.
-        self._last_pulse_time = dt_util.utcnow() - timedelta(seconds=self.pulse_delay)
-        await self._do_pulse()
+            self._vent_opening = False
         self.is_ventilating = True
         self._notify_update()
 
@@ -972,8 +973,8 @@ class SmartGarageController:
                 return
             if not self._sensor_active(eid, self.closed_invert):
                 self._vent_gap_unconfirmed = False
-                self._end_vent_wait()
-            elif self._vent_gap_unconfirmed:
+                self._vent_sensor_event.set()
+            elif self._vent_gap_unconfirmed or self._vent_opening:
                 _LOGGER.debug("Smart Garage: Closed sensor still active in ventilation gap - ignored")
             else:
                 self._do_sync(DOOR_CLOSED, 0)
@@ -1015,7 +1016,7 @@ class SmartGarageController:
                 self._schedule_vibration_safety()
             if not is_on and was_on:
                 if self.closed_sensor and self._sensor_active(self.closed_sensor, self.closed_invert):
-                    if not self._vent_gap_unconfirmed:
+                    if not (self._vent_gap_unconfirmed or self._vent_opening):
                         self._do_sync(DOOR_CLOSED, 0)
                 elif self.open_sensor and self._sensor_active(self.open_sensor, self.open_invert):
                     if not (self.is_ventilating and self.safety_enabled):
