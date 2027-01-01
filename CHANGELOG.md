@@ -1,5 +1,11 @@
 # Changelog / Änderungsprotokoll
 
+## [Unreleased]
+
+### Changed / Geändert
+
+- 🎚️ **Smaller ventilation opening possible** – The opening duration can now be set from 0.1s (previously 0.5s), requested in #8. Below 0.5s some door drives ignore the stop pulse and the door keeps opening, so watch the door when testing. The default stays 1s. / **Kleinere Lüftungsöffnung möglich** – Die Öffnungsdauer ist jetzt ab 0,1s einstellbar (bisher 0,5s), gewünscht in #8. Unter 0,5s ignorieren manche Antriebe den Stoppimpuls und das Tor fährt weiter auf, beim Testen deshalb das Tor beobachten. Der Standard bleibt 1s.
+
 ## [1.0.9] - 2026-12-31
 
 ### Changed / Geändert

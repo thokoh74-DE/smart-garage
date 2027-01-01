@@ -230,7 +230,7 @@ class SmartGarageConfigFlow(ConfigFlow, domain=DOMAIN):
                     ),
                     vol.Optional(CONF_AH_DIFF_THRESHOLD, default=DEFAULT_AH_DIFF_THRESHOLD): _n(0.5, 15, 0.5, "g/m³"),
                     vol.Optional(CONF_VENTILATION_OPEN_S, default=DEFAULT_VENTILATION_OPEN_S): _n(
-                        0.5, 10, 0.1, "s", "slider"
+                        0.1, 10, 0.1, "s", "slider"
                     ),
                     vol.Optional(CONF_VENTILATION_CHECK_INTERVAL, default=DEFAULT_VENTILATION_CHECK_INTERVAL): _n(
                         5, 60, 5, "min", "slider"
@@ -510,7 +510,7 @@ class SmartGarageOptionsFlow(OptionsFlow):
                     ): _n(0.5, 15, 0.5, "g/m³"),
                     vol.Optional(
                         CONF_VENTILATION_OPEN_S, default=self._d(CONF_VENTILATION_OPEN_S, DEFAULT_VENTILATION_OPEN_S)
-                    ): _n(0.5, 10, 0.1, "s", "slider"),
+                    ): _n(0.1, 10, 0.1, "s", "slider"),
                     vol.Optional(
                         CONF_VENTILATION_CHECK_INTERVAL,
                         default=self._d(CONF_VENTILATION_CHECK_INTERVAL, DEFAULT_VENTILATION_CHECK_INTERVAL),
